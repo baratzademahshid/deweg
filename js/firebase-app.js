@@ -1,4 +1,4 @@
-// Firebase sign-in + cloud-synced progress for «واژه‌آموز آلمانی A1».
+// Firebase sign-in + cloud-synced progress for DEweg (A1 + B2 sections in one users/{uid} doc).
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
@@ -35,7 +35,7 @@ function readLocal(key) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.state) return parsed;            // { state, updatedAt }
-    if (parsed && (parsed.knownIds || parsed.srs)) return { state: parsed, updatedAt: 0 };
+    if (parsed && (parsed.knownIds || parsed.srs || parsed.a1 || parsed.b2)) return { state: parsed, updatedAt: 0 };
   } catch (e) { /* ignore */ }
   return null;
 }
@@ -43,11 +43,18 @@ function writeLocal(key, state, updatedAt) {
   try { localStorage.setItem(key, JSON.stringify({ state, updatedAt })); } catch (e) { /* quota / private mode */ }
 }
 function hasProgress(state) {
-  return !!state && ((state.knownIds && state.knownIds.length) || (state.srs && Object.keys(state.srs).length) || state.streak);
+  return window.A1App.hasProgress(state);
 }
 function cleanState(s) {
-  const n = window.A1App.normalizeState(s) || { knownIds: [], srs: {}, streak: 0, lastPracticeDate: null };
-  return JSON.parse(JSON.stringify(n)); // plain JSON for Firestore
+  return window.A1App.toCloud(s); // plain JSON (v2 sections + legacy A1 fields) for Firestore
+}
+// If an old cached copy of the app (pre-B2) overwrote the cloud doc with the A1-only format,
+// keep the B2 progress this device still has.
+function keepLocalB2(remote, cached) {
+  if (!remote || remote.v === 2 || remote.a1 || remote.b2) return remote;
+  const c = cached && cached.state;
+  if (!c || !c.b2 || !hasProgress({ v: 2, b2: c.b2 })) return remote;
+  return { ...window.A1App.toCloud(remote), b2: c.b2 };
 }
 function isPlaceholderConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return true;
@@ -159,7 +166,7 @@ async function startFirebaseMode() {
     const { ref, pending } = current;
     current.pending = null;
     try {
-      await setDoc(ref, { ...pending.state, clientUpdatedAt: pending.updatedAt, updatedAt: serverTimestamp(), schema: 1 });
+      await setDoc(ref, { ...pending.state, clientUpdatedAt: pending.updatedAt, updatedAt: serverTimestamp(), schema: 2 });
     } catch (e) {
       console.warn('Cloud save failed (kept in local cache)', e);
     }
@@ -192,7 +199,7 @@ async function startFirebaseMode() {
     let remoteOk = true;
     try {
       const snap = await getDoc(ref);
-      if (snap.exists()) remote = snap.data();
+      if (snap.exists()) remote = keepLocalB2(snap.data(), cached);
     } catch (e) {
       console.warn('Could not read cloud progress, using local cache', e);
       remoteOk = false;

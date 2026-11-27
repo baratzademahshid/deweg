@@ -1,81 +1,101 @@
-// THEMES and RAW_WORDS are defined in js/words.js
+// DEweg app logic: two sections (A1 + B2), shared spaced-repetition engine.
+// Data: THEMES + RAW_WORDS (js/words.js, A1) and B2_LEKTIONEN + B2_ROWS (js/words-b2.js).
+// Progress is one object { v:2, lastSection, a1:{...}, b2:{...} } saved by js/firebase-app.js
+// to Firestore users/{uid}. Word IDs are stable: A1 = line number in RAW_WORDS, B2 = b2-L<n>-<pos>.
 
-
-
-const WORDS = RAW_WORDS.trim().split('\n').map((line, idx) => {
-  const parts = line.split('|');
-  const themeNum = parts[0];
-  const themeObj = THEMES.find(t => t.num === themeNum) || THEMES[0];
+// ---------------- Data ----------------
+const A1_WORDS = RAW_WORDS.trim().split('\n').map((line, idx) => {
+  const p = line.split('|');
+  const themeObj = THEMES.find(t => t.num === p[0]) || THEMES[0];
   return {
-    id: idx + 1,
-    themeNum,
-    thema: themeObj.id,
-    word: parts[1] || '',
-    meaning: parts[2] || '',
-    plural: parts[3] || '',
-    beispiel: parts[4] || '',
-    tarjomeh: parts[5] || ''
+    id: String(idx + 1), sec: 'a1', group: p[0], theme: null,
+    meta: themeObj.id,
+    word: p[1] || '', meaning: p[2] || '',
+    extraLabel: 'Plural', extra: p[3] || '', syn: '',
+    beispiel: p[4] || '', tarjomeh: p[5] || ''
   };
 });
 
-const SRS_INTERVALS = [1, 3, 7, 14];
+const B2_THEME_TITLES = {};
+B2_LEKTIONEN.forEach(l => l.themes.forEach(t => { B2_THEME_TITLES[t.key] = t.title; }));
+const B2_WORDS = (() => {
+  const pos = {};
+  return B2_ROWS.map(r => {
+    const L = r[0];
+    pos[L] = (pos[L] || 0) + 1;
+    return {
+      id: `b2-L${L}-${String(pos[L]).padStart(3, '0')}`, sec: 'b2', group: String(L), theme: r[1],
+      meta: `Lektion ${L} · ${r[1]}`,
+      word: r[2], meaning: r[3], extraLabel: r[4], extra: r[5], syn: r[6],
+      beispiel: r[7], tarjomeh: r[8]
+    };
+  });
+})();
 
-let appState = {
-  knownIds: [],
-  srs: {}, // { [wordId]: { step: 0..3, due: 'YYYY-MM-DD' } }
-  streak: 0,
-  lastPracticeDate: null
+const SECTIONS = {
+  a1: {
+    key: 'a1', label: 'A1', title: 'واژه‌آموز آلمانی A1',
+    tagline: 'واژه‌های پایه از فهرست گوته (Goethe)، برای شروع یا مرور',
+    source: 'بر پایه فهرست واژگان Goethe-Zertifikat A1: Start Deutsch 1',
+    emoji: '🌱', words: A1_WORDS, groupNoun: 'تم',
+    groupsTitle: `${toPersianDigits(THEMES.length)} تم واژگان سطح A1`,
+    searchPh: 'مثلاً: Bahnhof یا ایستگاه...',
+    groups: THEMES.map(t => ({ key: t.num, tag: `تم ${t.num}`, emoji: t.emoji, de: t.id, fa: t.fa, themes: null }))
+  },
+  b2: {
+    key: 'b2', label: 'B2', title: 'واژه‌آموز آلمانی B2',
+    tagline: 'واژه‌های کتاب Sicher B2.1 به ترتیب خط‌به‌خط کتاب، با مثال‌های همان کتاب',
+    source: 'بر پایه فهرست واژگان Sicher B2.1 — Lektion 1 تا 6',
+    emoji: '📘', words: B2_WORDS, groupNoun: 'درس',
+    groupsTitle: `${toPersianDigits(B2_LEKTIONEN.length)} درس واژگان سطح B2 (Sicher B2.1)`,
+    searchPh: 'مثلاً: Herkunft یا خاستگاه...',
+    groups: B2_LEKTIONEN.map(l => ({ key: String(l.n), tag: `Lektion ${l.n}`, emoji: l.emoji, de: l.de, fa: l.fa, themes: l.themes }))
+  }
 };
+const SECTION_KEYS = ['a1', 'b2'];
+const WORD_INDEX = new Map();
+[...A1_WORDS, ...B2_WORDS].forEach(w => WORD_INDEX.set(w.id, w));
 
-let currentView = 'home';
-let currentThemeNum = '01';
-let currentThemeMode = 'flashcards';
-let fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
-let quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };
-let touchStartX = null;
+// Spaced repetition: a wrong answer puts the word back into today's review; each correct
+// review moves it to the next interval (1, 3, 7, 14 days). After the 14-day step it graduates.
+const SRS_INTERVALS = [1, 3, 7, 14];
+const DAY_KEEP = 120; // days of activity history kept per section
 
-function getTodayStr() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+// ---------------- Utils ----------------
+function dateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-
-function addDaysStr(days) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
+function getTodayStr() { return dateStr(new Date()); }
+function addDaysStr(days) { const d = new Date(); d.setDate(d.getDate() + days); return dateStr(d); }
 function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-
+function toPersianDigits(num) {
+  const map = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  return String(num).replace(/\d/g, d => map[Number(d)]);
+}
+function pct(a, b) { return b > 0 ? Math.round((a / b) * 100) : 0; }
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
+  return copy;
+}
 function getArticleInfo(wordStr) {
-  const trimmed = wordStr.trim();
-  if (trimmed.startsWith('der/die/das ')) return { article: null, cls: 'text-neutral', pill: 'art-neutral' };
-  if (trimmed.startsWith('der/die ')) return { article: null, cls: 'text-neutral', pill: 'art-neutral' };
-  if (/^der\s+/i.test(trimmed) && !trimmed.includes(',')) return { article: 'der', cls: 'text-der', pill: 'art-der' };
-  if (/^die\s+/i.test(trimmed) && !trimmed.includes(',')) return { article: 'die', cls: 'text-die', pill: 'art-die' };
-  if (/^das\s+/i.test(trimmed) && !trimmed.includes(',')) return { article: 'das', cls: 'text-das', pill: 'art-das' };
-  return { article: null, cls: 'text-neutral', pill: 'art-neutral' };
+  const t = String(wordStr).trim();
+  if (t.startsWith('der/die/das ') || t.startsWith('der/die ')) return { article: null, cls: 'text-neutral' };
+  if (/^der\s+/i.test(t) && !t.includes(',')) return { article: 'der', cls: 'text-der' };
+  if (/^die\s+/i.test(t) && !t.includes(',')) return { article: 'die', cls: 'text-die' };
+  if (/^das\s+/i.test(t) && !t.includes(',')) return { article: 'das', cls: 'text-das' };
+  return { article: null, cls: 'text-neutral' };
 }
-
 function getQuizNounArticle(wordStr) {
   const info = getArticleInfo(wordStr);
   if (!info.article) return null;
   if (wordStr.includes('(Pl.)') || wordStr.includes('/')) return null;
   return info.article;
 }
+function hasSyn(w) { return !!w.syn && !/^[–\-—\s]*$/.test(w.syn); }
+function synList(w) { return hasSyn(w) ? w.syn.split(/[,;]/).map(s => s.trim()).filter(Boolean) : []; }
 
 // ---- German text-to-speech (Web Speech API) ----
 // Mobile browsers often return an empty voice list at first and ignore utter.lang
@@ -152,166 +172,487 @@ function speakGerman(text) {
   }
 }
 
-async function saveProgress() {
-  const today = getTodayStr();
-  if (appState.lastPracticeDate !== today) {
-    const yesterday = addDaysStr(-1);
-    if (appState.lastPracticeDate === yesterday) {
-      appState.streak = (appState.streak || 0) + 1;
-    } else if (!appState.lastPracticeDate || appState.streak === 0) {
-      appState.streak = 1;
-    } else {
-      appState.streak = 1;
-    }
-    appState.lastPracticeDate = today;
-  }
-  try {
-    if (typeof window.persistAppState === 'function') window.persistAppState(appState);
-  } catch (e) {
-    // Ignore persistence error
-  }
-  updateHeaderAndHomeStats();
-}
+// ---------------- Progress state ----------------
+function emptySection() { return { cards: {}, streak: 0, best: 0, lastDate: null, days: {} }; }
+let store = { v: 2, lastSection: null, a1: emptySection(), b2: emptySection() };
 
-function getDueReviewWords() {
-  const today = getTodayStr();
-  const ids = Object.keys(appState.srs).filter(id => {
-    const entry = appState.srs[id];
-    return entry && entry.due <= today;
-  }).map(Number);
-  return WORDS.filter(w => ids.includes(w.id));
-}
+let currentSection = 'a1';
+let currentView = 'picker';
+let currentGroup = null;
+let currentThemeFilter = 'all';
+let currentMode = 'flashcards';
+let fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
+let quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };
+let touchStartX = null;
 
-function markWordKnown(wordId, isFromReview) {
-  if (!appState.knownIds.includes(wordId)) {
-    appState.knownIds.push(wordId);
-  }
-  if (appState.srs[wordId]) {
-    const currentStep = appState.srs[wordId].step || 0;
-    const nextStep = currentStep + 1;
-    if (nextStep >= SRS_INTERVALS.length) {
-      delete appState.srs[wordId];
-    } else {
-      appState.srs[wordId] = {
-        step: nextStep,
-        due: addDaysStr(SRS_INTERVALS[nextStep])
+function sec(key) { return store[key || currentSection]; }
+function S() { return SECTIONS[currentSection]; }
+
+function normalizeSection(s) {
+  const out = emptySection();
+  if (!s || typeof s !== 'object') return out;
+  if (s.cards && typeof s.cards === 'object') {
+    Object.keys(s.cards).forEach(id => {
+      const c = s.cards[id];
+      if (!c || typeof c !== 'object') return;
+      out.cards[id] = {
+        s: Number.isFinite(c.s) ? Math.max(0, Math.min(4, c.s)) : 0,
+        due: typeof c.due === 'string' ? c.due : null,
+        c: Number.isFinite(c.c) ? c.c : 0,
+        l: typeof c.l === 'string' ? c.l : null,
+        m: c.m ? 1 : 0
       };
-    }
-  } else if (isFromReview) {
-    appState.srs[wordId] = { step: 1, due: addDaysStr(SRS_INTERVALS[1]) };
+    });
   }
-  saveProgress();
+  out.streak = Number.isFinite(s.streak) ? s.streak : 0;
+  out.best = Math.max(Number.isFinite(s.best) ? s.best : 0, out.streak);
+  out.lastDate = typeof s.lastDate === 'string' ? s.lastDate : null;
+  if (s.days && typeof s.days === 'object') {
+    Object.keys(s.days).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && Number(s.days[d]) > 0) out.days[d] = Number(s.days[d]); });
+  }
+  return out;
 }
 
-function markWordUnknown(wordId) {
-  appState.knownIds = appState.knownIds.filter(id => id !== wordId);
-  appState.srs[wordId] = {
-    step: 0,
-    due: getTodayStr()
-  };
-  saveProgress();
-}
-
-function toPersianDigits(num) {
-  const map = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
-  return String(num).replace(/\d/g, d => map[Number(d)]);
-}
-
-function updateHeaderAndHomeStats() {
-  const total = WORDS.length;
-  const knownCount = appState.knownIds.length;
-  const dueList = getDueReviewWords();
-  const srsTotal = Object.keys(appState.srs).length;
-
-  let completedThemes = 0;
-  THEMES.forEach(t => {
-    const tWords = WORDS.filter(w => w.themeNum === t.num);
-    const tKnown = tWords.filter(w => appState.knownIds.includes(w.id)).length;
-    if (tWords.length > 0 && tKnown === tWords.length) completedThemes++;
+// Converts the old A1-only format { knownIds, srs, streak, lastPracticeDate } into a section.
+function migrateLegacyA1(saved) {
+  const out = emptySection();
+  const known = new Set((Array.isArray(saved.knownIds) ? saved.knownIds : []).map(String));
+  const srs = saved.srs && typeof saved.srs === 'object' ? saved.srs : {};
+  known.forEach(id => {
+    const e = srs[id];
+    out.cards[id] = e && e.due
+      ? { s: Math.min(4, (e.step || 0) + 1), due: e.due, c: 2, l: null, m: 1 }
+      : { s: 4, due: null, c: 2, l: null, m: 1 };
   });
-
-  const pct = total > 0 ? Math.round((knownCount / total) * 100) : 0;
-
-  const setEl = (id, text) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
-  };
-
-  setEl('header-review-badge', toPersianDigits(dueList.length));
-  setEl('hero-review-count', toPersianDigits(dueList.length));
-  setEl('home-streak', toPersianDigits(appState.streak || 0));
-  setEl('stat-known', toPersianDigits(knownCount));
-  setEl('stat-known-sub', `${toPersianDigits(knownCount)} از ${toPersianDigits(total)} واژه`);
-  setEl('stat-review', toPersianDigits(srsTotal));
-  setEl('stat-themes-done', toPersianDigits(completedThemes));
-  setEl('overall-progress-badge', `پیشرفت کل: ${toPersianDigits(pct)}٪ (${toPersianDigits(knownCount)} از ${toPersianDigits(total)})`);
-  setEl('review-queue-pill', `${toPersianDigits(dueList.length)} واژه در صف امروز`);
+  Object.keys(srs).forEach(id => {
+    if (known.has(String(id))) return;
+    const e = srs[id] || {};
+    const step = e.step || 0;
+    out.cards[String(id)] = { s: step === 0 ? 0 : Math.min(4, step + 1), due: e.due || getTodayStr(), c: 0, l: null, m: 0 };
+  });
+  out.streak = typeof saved.streak === 'number' ? saved.streak : 0;
+  out.best = out.streak;
+  out.lastDate = saved.lastPracticeDate || null;
+  if (out.lastDate) out.days[out.lastDate] = 1;
+  return out;
 }
 
-function renderThemesGrid() {
-  const grid = document.getElementById('themes-grid');
-  if (!grid) return;
+function normalizeStore(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  const isV2 = saved.v === 2 || (saved.a1 && typeof saved.a1 === 'object') || (saved.b2 && typeof saved.b2 === 'object');
+  const st = { v: 2, lastSection: SECTION_KEYS.includes(saved.lastSection) ? saved.lastSection : null, a1: emptySection(), b2: emptySection() };
+  if (isV2) {
+    st.a1 = normalizeSection(saved.a1);
+    st.b2 = normalizeSection(saved.b2);
+  } else if (saved.knownIds || saved.srs || saved.streak) {
+    st.a1 = migrateLegacyA1(saved);
+  }
+  return st;
+}
 
-  grid.innerHTML = THEMES.map(t => {
-    const tWords = WORDS.filter(w => w.themeNum === t.num);
-    const tKnown = tWords.filter(w => appState.knownIds.includes(w.id)).length;
-    const pct = tWords.length ? Math.round((tKnown / tWords.length) * 100) : 0;
+function hasProgress(saved) {
+  const s = normalizeStore(saved);
+  if (!s) return false;
+  return SECTION_KEYS.some(k => Object.keys(s[k].cards).length || s[k].streak);
+}
+
+// Plain JSON for Firestore. The legacy A1 fields are written too so an old cached copy of the app
+// (before this update) still shows the right A1 progress until it refreshes.
+function toCloud(st) {
+  const s = normalizeStore(st) || { v: 2, lastSection: null, a1: emptySection(), b2: emptySection() };
+  const knownIds = [];
+  const srs = {};
+  Object.keys(s.a1.cards).forEach(id => {
+    const c = s.a1.cards[id];
+    if (c.m) knownIds.push(Number(id));
+    else srs[id] = { step: Math.max(0, Math.min(3, c.s - 1)), due: c.due || getTodayStr() };
+  });
+  return JSON.parse(JSON.stringify({
+    v: 2, lastSection: s.lastSection, a1: s.a1, b2: s.b2,
+    knownIds, srs, streak: s.a1.streak, lastPracticeDate: s.a1.lastDate
+  }));
+}
+
+function saveProgress() {
+  try { if (typeof window.persistAppState === 'function') window.persistAppState(store); } catch (e) { /* ignore */ }
+}
+
+// ---------------- SRS engine ----------------
+function wordState(secKey, id) {
+  const c = sec(secKey).cards[id];
+  if (!c) return 'new';
+  return c.m ? 'mastered' : 'learning';
+}
+function isDue(c, today) { return !!(c && c.due && c.due <= today); }
+
+function recordActivity(secKey) {
+  const s = sec(secKey);
+  const today = getTodayStr();
+  const yesterday = addDaysStr(-1);
+  s.days[today] = (s.days[today] || 0) + 1;
+  if (s.lastDate !== today) {
+    s.streak = s.lastDate === yesterday ? (s.streak || 0) + 1 : 1;
+    s.lastDate = today;
+  }
+  s.best = Math.max(s.best || 0, s.streak);
+  const cutoff = addDaysStr(-DAY_KEEP);
+  Object.keys(s.days).forEach(d => { if (d < cutoff) delete s.days[d]; });
+}
+
+function gradeWord(id, correct) {
+  const w = WORD_INDEX.get(String(id));
+  if (!w) return;
+  const s = sec(w.sec);
+  const today = getTodayStr();
+  const c = s.cards[w.id];
+  if (!correct) {
+    s.cards[w.id] = { s: 0, due: today, c: 0, l: c ? c.l : null, m: 0 };
+  } else if (!c) {
+    // Known on first sight: check again after 3 days; a second correct answer on another day = mastered.
+    s.cards[w.id] = { s: 2, due: addDaysStr(SRS_INTERVALS[1]), c: 1, l: today, m: 0 };
+  } else {
+    const n = { ...c };
+    if (n.l !== today) { n.c = (n.c || 0) + 1; n.l = today; }
+    if (isDue(c, today)) {
+      const step = c.s || 0;
+      if (step >= SRS_INTERVALS.length) { n.s = SRS_INTERVALS.length; n.due = null; }
+      else { n.s = step + 1; n.due = addDaysStr(SRS_INTERVALS[step]); }
+      if (step >= 3) n.m = 1; // passed the 7- or 14-day interval
+    }
+    if (n.c >= 2) n.m = 1;
+    s.cards[w.id] = n;
+  }
+  recordActivity(w.sec);
+  saveProgress();
+}
+
+// ---------------- Stats ----------------
+function sectionStats(secKey, words) {
+  const s = sec(secKey);
+  const list = words || SECTIONS[secKey].words;
+  const today = getTodayStr();
+  let mastered = 0, learning = 0, due = 0;
+  list.forEach(w => {
+    const c = s.cards[w.id];
+    if (!c) return;
+    if (c.m) mastered++; else learning++;
+    if (isDue(c, today)) due++;
+  });
+  const total = list.length;
+  return { total, mastered, learning, fresh: total - mastered - learning, due };
+}
+function currentStreak(secKey) {
+  const s = sec(secKey);
+  return (s.lastDate === getTodayStr() || s.lastDate === addDaysStr(-1)) ? (s.streak || 0) : 0;
+}
+function getDueWords(secKey) {
+  const s = sec(secKey);
+  const today = getTodayStr();
+  return SECTIONS[secKey].words.filter(w => isDue(s.cards[w.id], today));
+}
+
+function stackedBarHTML(st, big) {
+  const m = pct(st.mastered, st.total), l = pct(st.learning, st.total);
+  return `<div class="stack-bar${big ? ' big' : ''}" role="img" aria-label="تسلط ${toPersianDigits(m)}٪، در حال یادگیری ${toPersianDigits(l)}٪">
+    <span class="seg seg-mastered" style="width:${(st.mastered / (st.total || 1)) * 100}%"></span>
+    <span class="seg seg-learning" style="width:${(st.learning / (st.total || 1)) * 100}%"></span>
+  </div>`;
+}
+function stackLegendHTML(st) {
+  return `<div class="stack-legend">
+    <span><i class="dot dot-mastered"></i>تسلط ${toPersianDigits(st.mastered)}</span>
+    <span><i class="dot dot-learning"></i>در حال یادگیری ${toPersianDigits(st.learning)}</span>
+    <span><i class="dot dot-new"></i>جدید ${toPersianDigits(st.fresh)}</span>
+  </div>`;
+}
+const WEEKDAYS_FA = ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'];
+function weekCalendarHTML(secKey) {
+  const s = sec(secKey);
+  const cells = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = dateStr(d);
+    const n = s.days[key] || 0;
+    const label = i === 0 ? 'امروز' : WEEKDAYS_FA[d.getDay()];
+    cells.push(`<div class="wk-cell${n ? ' on' : ''}${i === 0 ? ' today' : ''}" title="${n ? toPersianDigits(n) + ' پاسخ' : 'بدون تمرین'}">
+      <span class="wk-dot">${n ? '✓' : ''}</span><span class="wk-label">${label}</span></div>`);
+  }
+  return `<div class="week-cal" aria-label="فعالیت ۷ روز اخیر">${cells.join('')}</div>`;
+}
+
+// ---------------- Views ----------------
+const VIEWS = ['picker', 'home', 'group', 'review'];
+function showView(viewName) {
+  currentView = viewName;
+  VIEWS.forEach(v => { const el = document.getElementById(`view-${v}`); if (el) el.classList.toggle('hidden', v !== viewName); });
+  const credit = document.getElementById('creator-card');
+  if (credit) credit.classList.toggle('hidden', viewName !== 'picker');
+  updateHeader();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+
+function updateHeader() {
+  const onPicker = currentView === 'picker';
+  SECTION_KEYS.forEach(k => {
+    const b = document.getElementById(`seg-${k}`);
+    if (b) { b.classList.toggle('active', !onPicker && k === currentSection); b.setAttribute('aria-pressed', String(!onPicker && k === currentSection)); }
+  });
+  const due = getDueWords(currentSection).length;
+  setText('header-review-badge', toPersianDigits(due));
+  const rb = document.getElementById('header-review-btn');
+  if (rb) rb.classList.toggle('hidden', onPicker);
+  setText('brand-subtitle', onPicker ? 'واژه‌آموز آلمانی برای فارسی‌زبان‌ها · A1 و B2' : `${S().title} · ${S().source}`);
+}
+
+function goPicker() {
+  renderPicker();
+  showView('picker');
+}
+
+function renderPicker() {
+  const grid = document.getElementById('picker-grid');
+  if (!grid) return;
+  grid.innerHTML = SECTION_KEYS.map(k => {
+    const cfg = SECTIONS[k];
+    const st = sectionStats(k);
+    const streak = currentStreak(k);
     return `
-      <button type="button" class="theme-card" onclick="openTheme('${t.num}')">
-        <div class="theme-card-top">
-          <span class="theme-tag">تم ${t.num}</span>
-          <span class="theme-emoji" aria-hidden="true">${t.emoji}</span>
+      <button type="button" class="panel section-card${store.lastSection === k ? ' last' : ''}" onclick="openSection('${k}')">
+        <div class="section-card-top">
+          <span class="level-badge level-${k}" dir="ltr">${cfg.label}</span>
+          <span class="theme-emoji" aria-hidden="true">${cfg.emoji}</span>
         </div>
-        <div class="theme-name-de">${escapeHtml(t.id)}</div>
-        <p class="theme-name-fa">${escapeHtml(t.fa)}</p>
-        <div class="progress-bar-wrap">
-          <div class="progress-track">
-            <div class="progress-fill" style="width: ${pct}%;"></div>
-          </div>
-          <div class="progress-meta">
-            <span>${toPersianDigits(tKnown)} از ${toPersianDigits(tWords.length)} واژه</span>
-            <span>${toPersianDigits(pct)}٪</span>
-          </div>
+        <h3 class="section-card-title">${escapeHtml(cfg.title)}</h3>
+        <p class="section-card-tagline">${escapeHtml(cfg.tagline)}</p>
+        <div class="section-card-stats">
+          <span>🔥 ${toPersianDigits(streak)} روز</span>
+          <span>🎯 ${toPersianDigits(pct(st.mastered, st.total))}٪ تسلط</span>
+          <span>🔁 ${toPersianDigits(st.due)} مرور امروز</span>
         </div>
-      </button>
-    `;
+        ${stackedBarHTML(st)}
+        <div class="progress-meta"><span>${toPersianDigits(st.mastered)} از ${toPersianDigits(st.total)} واژه</span><span class="section-card-go">ورود ←</span></div>
+      </button>`;
   }).join('');
 }
 
+function openSection(key) {
+  if (!SECTIONS[key]) return;
+  if (store.lastSection !== key) { store.lastSection = key; saveProgress(); }
+  currentSection = key;
+  clearSearch();
+  goHome();
+}
+
+function goHome() {
+  renderHome();
+  showView('home');
+}
+
+function renderHome() {
+  const cfg = S();
+  const st = sectionStats(currentSection);
+  const s = sec();
+  const streak = currentStreak(currentSection);
+  const practicedToday = s.lastDate === getTodayStr();
+  setText('home-section-badge', cfg.label);
+  const badge = document.getElementById('home-section-badge');
+  if (badge) badge.className = `level-badge level-${currentSection}`;
+  setText('home-section-title', cfg.title);
+  setText('home-section-tagline', cfg.tagline);
+  setText('home-streak', toPersianDigits(streak));
+  setText('home-best', toPersianDigits(s.best || 0));
+  setText('home-streak-note', practicedToday
+    ? 'امروز تمرین کردی ✓ فردا هم سر بزن تا زنجیره ادامه پیدا کند.'
+    : (streak > 0 ? 'امروز هنوز تمرین نکرده‌ای؛ با یک کارت زنجیره را حفظ کن.' : 'با یک کارت یا کوییز، زنجیره‌ی روزهای پیاپی را شروع کن.'));
+  const cal = document.getElementById('home-week');
+  if (cal) cal.innerHTML = weekCalendarHTML(currentSection);
+  setText('hero-review-count', toPersianDigits(st.due));
+  setText('stat-mastery-pct', `${toPersianDigits(pct(st.mastered, st.total))}٪`);
+  setText('stat-mastery-sub', `${toPersianDigits(st.mastered)} از ${toPersianDigits(st.total)} واژه در حد تسلط`);
+  const bar = document.getElementById('home-stack');
+  if (bar) bar.innerHTML = stackedBarHTML(st, true) + stackLegendHTML(st);
+  setText('stat-due', toPersianDigits(st.due));
+  setText('stat-learning', toPersianDigits(st.learning));
+  let done = 0;
+  cfg.groups.forEach(g => { const gs = sectionStats(currentSection, cfg.words.filter(w => w.group === g.key)); if (gs.total && gs.mastered === gs.total) done++; });
+  setText('stat-groups-done', toPersianDigits(done));
+  setText('stat-groups-label', `${cfg.groupNoun}های کامل`);
+  setText('stat-groups-sub', `از ${toPersianDigits(cfg.groups.length)} ${cfg.groupNoun}`);
+  setText('groups-title', cfg.groupsTitle);
+  setText('overall-progress-badge', `پیشرفت کل: ${toPersianDigits(pct(st.mastered, st.total))}٪ (${toPersianDigits(st.mastered)} از ${toPersianDigits(st.total)})`);
+  const si = document.getElementById('global-search');
+  if (si) si.placeholder = cfg.searchPh;
+  setText('search-label', currentSection === 'b2'
+    ? 'جست‌وجو در همه‌ی واژه‌های B2 (آلمانی، هم‌معنی یا فارسی)'
+    : 'جست‌وجو در همه‌ی واژه‌های A1 (آلمانی یا فارسی)');
+  renderGroupsGrid();
+  updateHeader();
+}
+
+function renderGroupsGrid() {
+  const grid = document.getElementById('groups-grid');
+  if (!grid) return;
+  const cfg = S();
+  grid.innerHTML = cfg.groups.map(g => {
+    const gw = cfg.words.filter(w => w.group === g.key);
+    const st = sectionStats(currentSection, gw);
+    const themesNote = g.themes ? ` · ${toPersianDigits(g.themes.length)} تم` : '';
+    return `
+      <button type="button" class="theme-card" onclick="openGroup('${g.key}')">
+        <div class="theme-card-top">
+          <span class="theme-tag" dir="ltr">${escapeHtml(g.tag)}</span>
+          ${st.due ? `<span class="due-chip">🔁 ${toPersianDigits(st.due)}</span>` : ''}
+          <span class="theme-emoji" aria-hidden="true">${g.emoji}</span>
+        </div>
+        <div class="theme-name-de" dir="ltr">${escapeHtml(g.de)}</div>
+        <p class="theme-name-fa">${escapeHtml(g.fa)} — ${toPersianDigits(st.total)} واژه${themesNote}</p>
+        <div class="progress-bar-wrap">
+          ${stackedBarHTML(st)}
+          <div class="progress-meta">
+            <span>${toPersianDigits(st.mastered)} از ${toPersianDigits(st.total)} تسلط</span>
+            <span>${toPersianDigits(pct(st.mastered, st.total))}٪</span>
+          </div>
+        </div>
+      </button>`;
+  }).join('');
+}
+
+function groupWords() {
+  const all = S().words.filter(w => w.group === currentGroup);
+  return currentThemeFilter === 'all' ? all : all.filter(w => w.theme === currentThemeFilter);
+}
+
+function openGroup(key) {
+  const g = S().groups.find(x => x.key === key);
+  if (!g) return;
+  currentGroup = key;
+  currentThemeFilter = 'all';
+  setText('group-view-emoji', g.emoji);
+  setText('group-view-title', currentSection === 'b2' ? `${g.tag} – ${g.de}` : g.de);
+  const n = S().words.filter(w => w.group === key).length;
+  setText('group-view-subtitle', `${g.fa} — ${toPersianDigits(n)} واژه`);
+  renderThemeFilter();
+  showView('group');
+  switchMode('flashcards');
+}
+
+function renderThemeFilter() {
+  const box = document.getElementById('theme-filter');
+  const g = S().groups.find(x => x.key === currentGroup);
+  const all = S().words.filter(w => w.group === currentGroup);
+  const ast = sectionStats(currentSection, all);
+  const prog = document.getElementById('group-progress');
+  const fw = groupWords();
+  const fst = sectionStats(currentSection, fw);
+  if (prog) {
+    const label = currentThemeFilter === 'all' ? `پیشرفت این ${S().groupNoun}` : `پیشرفت تم ${currentThemeFilter}`;
+    prog.innerHTML = `<div class="progress-meta"><span>${label}: ${toPersianDigits(fst.mastered)} از ${toPersianDigits(fst.total)} تسلط</span><span>${toPersianDigits(pct(fst.mastered, fst.total))}٪</span></div>${stackedBarHTML(fst)}${stackLegendHTML(fst)}`;
+  }
+  if (!box) return;
+  if (!g || !g.themes) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  box.classList.remove('hidden');
+  const chip = (key, label, count, st) => `
+    <button type="button" class="theme-chip${currentThemeFilter === key ? ' active' : ''}" onclick="setThemeFilter('${key}')" aria-pressed="${currentThemeFilter === key}">
+      <span class="theme-chip-label" dir="ltr">${escapeHtml(label)}</span>
+      <span class="theme-chip-count">${toPersianDigits(count)} واژه · ${toPersianDigits(pct(st.mastered, st.total))}٪</span>
+    </button>`;
+  box.innerHTML = `<div class="theme-filter-title">تم‌های این درس:</div><div class="theme-chips">
+    ${chip('all', 'همه‌ی تم‌ها', all.length, ast)}
+    ${g.themes.map(t => chip(t.key, `${t.key} ${t.title}`, all.filter(w => w.theme === t.key).length, sectionStats(currentSection, all.filter(w => w.theme === t.key)))).join('')}
+  </div>`;
+}
+
+function setThemeFilter(key) {
+  currentThemeFilter = key;
+  renderThemeFilter();
+  switchMode(currentMode);
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  ['flashcards', 'quiz', 'list'].forEach(m => {
+    const btn = document.getElementById(`tab-${m}`);
+    if (btn) { btn.classList.toggle('active', m === mode); btn.setAttribute('aria-selected', String(m === mode)); }
+  });
+  const container = document.getElementById('group-mode-content');
+  if (!container) return;
+  const words = groupWords();
+  if (mode === 'flashcards') startFlashcardSession(words, container, false);
+  else if (mode === 'quiz') startQuizSession(words, container);
+  else container.innerHTML = `<div class="words-list">${words.map(renderWordCardHTML).join('')}</div>`;
+}
+
+function refreshAfterAnswer() {
+  if (currentView === 'group') renderThemeFilter();
+  updateHeader();
+}
+
+function openReviewMode() {
+  showView('review');
+  const due = getDueWords(currentSection);
+  setText('review-title', `🔁 مرور امروز — بخش ${S().label}`);
+  setText('review-queue-pill', `${toPersianDigits(due.length)} واژه در صف امروز`);
+  const container = document.getElementById('review-mode-content');
+  if (!container) return;
+  if (due.length === 0) {
+    container.innerHTML = `
+      <div class="panel completion-box">
+        <div style="font-size: 2.5rem;">🎉</div>
+        <h3 class="section-title">امروز واژه‌ای برای مرور نداری!</h3>
+        <p class="hero-note">هر واژه‌ای که بلد نباشی یا در کوییز اشتباه جواب بدهی، و واژه‌هایی که بلد بودی، در چرخه‌ی ۱، ۳، ۷ و ۱۴ روزه دوباره این‌جا می‌آیند.</p>
+        <button type="button" class="btn btn-primary" onclick="goHome()">بازگشت به خانه‌ی ${S().label}</button>
+      </div>`;
+    return;
+  }
+  startFlashcardSession(shuffleArray(due), container, true);
+}
+
+// ---------------- Word card (list + search) ----------------
+function stateLabelHTML(w) {
+  const st = wordState(w.sec, w.id);
+  const c = sec(w.sec).cards[w.id];
+  const due = isDue(c, getTodayStr());
+  if (st === 'mastered') return `<span class="state-tag st-mastered">✓ تسلط${due ? ' · مرور امروز' : ''}</span>`;
+  if (st === 'learning') return `<span class="state-tag st-learning">${due ? '🔁 مرور امروز' : '⏳ در حال یادگیری'}</span>`;
+  return '<span class="state-tag st-new">جدید</span>';
+}
+function extraLineHTML(w, cls) {
+  if (!w.extraLabel || !w.extra) return '';
+  return `<div class="${cls}">${w.extraLabel}: <bdi dir="ltr">${escapeHtml(w.extra)}</bdi></div>`;
+}
+function synLineHTML(w, cls) {
+  if (w.sec !== 'b2') return '';
+  return `<div class="${cls}">Synonyme: <bdi dir="ltr">${escapeHtml(w.syn || '–')}</bdi></div>`;
+}
 function renderWordCardHTML(w) {
   const art = getArticleInfo(w.word);
-  const isKnown = appState.knownIds.includes(w.id);
-  const inSrs = Boolean(appState.srs[w.id]);
   const safeWord = escapeHtml(w.word);
-  const safeExample = escapeHtml(w.beispiel);
-
   return `
     <article class="word-item">
       <div class="word-item-head">
         <span class="word-item-de ${art.cls}"><bdi dir="ltr">${safeWord}</bdi></span>
-        <button type="button" class="fc-speak-btn" style="min-height: 36px; padding: 0.2rem 0.6rem;" onclick="speakByWordId(${w.id}, 'word')" aria-label="تلفظ آلمانی ${safeWord}">🔊</button>
+        <button type="button" class="fc-speak-btn" style="min-height: 36px; padding: 0.2rem 0.6rem;" onclick="speakByWordId('${w.id}', 'word')" aria-label="تلفظ آلمانی ${safeWord}">🔊</button>
       </div>
       <div class="word-item-meaning">معنی: ${escapeHtml(w.meaning)}</div>
-      <div class="word-item-plural">Plural: <bdi dir="ltr">${escapeHtml(w.plural)}</bdi></div>
+      ${extraLineHTML(w, 'word-item-plural')}
+      ${synLineHTML(w, 'word-item-plural')}
       <div class="word-item-example">
         <div class="word-item-example-de">
-          <bdi dir="ltr">${safeExample}</bdi>
-          <button type="button" class="fc-speak-btn" style="min-height: 32px; padding: 0.15rem 0.5rem;" onclick="speakByWordId(${w.id}, 'example')" aria-label="تلفظ جمله نمونه">🔊</button>
+          <bdi dir="ltr">${escapeHtml(w.beispiel)}</bdi>
+          <button type="button" class="fc-speak-btn" style="min-height: 32px; padding: 0.15rem 0.5rem;" onclick="speakByWordId('${w.id}', 'example')" aria-label="تلفظ جمله نمونه">🔊</button>
         </div>
         <div class="word-item-example-fa">${escapeHtml(w.tarjomeh)}</div>
       </div>
       <div class="word-status-row">
-        <span class="theme-tag">${escapeHtml(w.thema)}</span>
-        <span style="font-size: 0.75rem; font-weight: 700; color: ${isKnown ? 'var(--positive)' : (inSrs ? 'var(--art-die)' : 'var(--on-surface-variant)')};">
-          ${isKnown ? '✓ بلد شده‌ام' : (inSrs ? '🔁 در صف مرور' : 'جدید')}
-        </span>
+        <span class="theme-tag" dir="ltr">${escapeHtml(w.meta)}</span>
+        ${stateLabelHTML(w)}
       </div>
-    </article>
-  `;
+    </article>`;
 }
 
 function speakByWordId(wordId, part) {
-  const w = WORDS.find(item => item.id === wordId);
+  const w = WORD_INDEX.get(String(wordId));
   if (!w) return;
   speakGerman(part === 'example' ? w.beispiel : w.word);
 }
@@ -320,357 +661,214 @@ function handleSearch(query) {
   const container = document.getElementById('search-results-container');
   const clearBtn = document.getElementById('clear-search-btn');
   if (!container) return;
-
   const q = query.trim().toLowerCase();
   if (!q) {
-    container.classList.add('hidden');
-    container.innerHTML = '';
+    container.classList.add('hidden'); container.innerHTML = '';
     if (clearBtn) clearBtn.classList.add('hidden');
     return;
   }
   if (clearBtn) clearBtn.classList.remove('hidden');
-
-  const matches = WORDS.filter(w =>
-    w.word.toLowerCase().includes(q) ||
-    w.meaning.toLowerCase().includes(q) ||
-    w.plural.toLowerCase().includes(q) ||
-    w.beispiel.toLowerCase().includes(q) ||
-    w.tarjomeh.toLowerCase().includes(q)
-  );
-
+  const matches = S().words.filter(w =>
+    [w.word, w.meaning, w.extra, w.syn, w.beispiel, w.tarjomeh].some(f => String(f || '').toLowerCase().includes(q)));
   container.classList.remove('hidden');
-  if (matches.length === 0) {
-    container.innerHTML = `<p class="hero-note">واژه‌ای با عبارت «${escapeHtml(query)}» پیدا نشد.</p>`;
-    return;
-  }
-
+  if (!matches.length) { container.innerHTML = `<p class="hero-note">واژه‌ای با عبارت «${escapeHtml(query)}» پیدا نشد.</p>`; return; }
   const shown = matches.slice(0, 36);
   container.innerHTML = `
-    <p class="hero-note" style="margin-bottom: var(--space-sm);">
-      ${toPersianDigits(matches.length)} نتیجه پیدا شد${matches.length > 36 ? ' (نمایش ۳۶ مورد اول)' : ''}:
-    </p>
-    <div class="words-list">
-      ${shown.map(renderWordCardHTML).join('')}
-    </div>
-  `;
+    <p class="hero-note" style="margin-bottom: var(--space-sm);">${toPersianDigits(matches.length)} نتیجه پیدا شد${matches.length > 36 ? ' (نمایش ۳۶ مورد اول)' : ''}:</p>
+    <div class="words-list">${shown.map(renderWordCardHTML).join('')}</div>`;
 }
-
 function clearSearch() {
   const input = document.getElementById('global-search');
   if (input) input.value = '';
   handleSearch('');
 }
 
-function showView(viewName) {
-  currentView = viewName;
-  ['home', 'theme', 'review'].forEach(v => {
-    const el = document.getElementById(`view-${v}`);
-    if (el) el.classList.toggle('hidden', v !== viewName);
-  });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function goHome() {
-  renderThemesGrid();
-  updateHeaderAndHomeStats();
-  showView('home');
-}
-
-function openTheme(themeNum) {
-  currentThemeNum = themeNum;
-  const t = THEMES.find(item => item.num === themeNum) || THEMES[0];
-  const emojiEl = document.getElementById('theme-view-emoji');
-  const titleEl = document.getElementById('theme-view-title');
-  const subEl = document.getElementById('theme-view-subtitle');
-  const tWords = WORDS.filter(w => w.themeNum === themeNum);
-
-  if (emojiEl) emojiEl.textContent = t.emoji;
-  if (titleEl) titleEl.textContent = t.id;
-  if (subEl) subEl.textContent = `${t.fa} — ${toPersianDigits(tWords.length)} واژه`;
-
-  showView('theme');
-  switchThemeMode('flashcards');
-}
-
-function switchThemeMode(mode) {
-  currentThemeMode = mode;
-  ['flashcards', 'quiz', 'list'].forEach(m => {
-    const btn = document.getElementById(`tab-${m}`);
-    if (btn) btn.classList.toggle('active', m === mode);
-  });
-
-  const container = document.getElementById('theme-mode-content');
-  if (!container) return;
-
-  const tWords = WORDS.filter(w => w.themeNum === currentThemeNum);
-  if (mode === 'flashcards') {
-    startFlashcardSession(tWords, container, false);
-  } else if (mode === 'quiz') {
-    startQuizSession(tWords, container);
-  } else {
-    container.innerHTML = `<div class="words-list">${tWords.map(renderWordCardHTML).join('')}</div>`;
-  }
-}
-
-function openReviewMode() {
-  showView('review');
-  updateHeaderAndHomeStats();
-  const container = document.getElementById('review-mode-content');
-  if (!container) return;
-
-  const dueWords = getDueReviewWords();
-  if (dueWords.length === 0) {
-    container.innerHTML = `
-      <div class="panel completion-box">
-        <div style="font-size: 2.5rem;">🎉</div>
-        <h3 class="section-title">امروز واژه‌ای برای مرور نداری!</h3>
-        <p class="hero-note">هر واژه‌ای که در فلشکارت «بلد نبودم» بزنی یا در کوییز اشتباه جواب بدهی، به‌طور خودکار در چرخه‌ی ۱، ۳، ۷ و ۱۴ روزه‌ی مرور امروز قرار می‌گیرد.</p>
-        <button type="button" class="btn btn-primary" onclick="goHome()">بازگشت به ۱۵ تم</button>
-      </div>
-    `;
-    return;
-  }
-
-  startFlashcardSession(dueWords, container, true);
-}
-
+// ---------------- Flashcards ----------------
+const PRAISE = ['آفرین! 🌟', 'عالی پیش می‌ری! 💪', 'دمت گرم، یک قدم جلوتر! 🚀', 'همین‌طور ادامه بده! 🌱'];
 function startFlashcardSession(wordsList, container, isReview) {
-  fcSession = {
-    list: [...wordsList],
-    index: 0,
-    flipped: false,
-    knownCount: 0,
-    unknownCount: 0,
-    isReview,
-    containerId: container.id
-  };
+  fcSession = { list: [...wordsList], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview, containerId: container.id };
   renderFlashcard();
 }
 
 function renderFlashcard() {
   const container = document.getElementById(fcSession.containerId);
   if (!container) return;
-
+  if (!fcSession.list.length) {
+    container.innerHTML = '<div class="panel completion-box"><p class="hero-note">واژه‌ای برای نمایش نیست.</p></div>';
+    return;
+  }
   if (fcSession.index >= fcSession.list.length) {
+    const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
     container.innerHTML = `
       <div class="panel completion-box">
         <div style="font-size: 2.5rem;">🌟</div>
-        <h3 class="section-title">آفرین! جلسه‌ی فلشکارت تمام شد</h3>
+        <h3 class="section-title">${praise} جلسه‌ی فلش‌کارت تمام شد</h3>
         <p class="hero-note">
           بلد بودم: <strong>${toPersianDigits(fcSession.knownCount)}</strong> واژه |
           نیاز به مرور: <strong>${toPersianDigits(fcSession.unknownCount)}</strong> واژه
         </p>
+        <p class="hero-note">🔥 ${toPersianDigits(currentStreak(currentSection))} روز تمرین پیاپی در بخش ${S().label}</p>
         <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: center;">
-          <button type="button" class="btn btn-primary" onclick="restartFlashcards()">تمرین دوباره</button>
+          ${fcSession.isReview
+            ? '<button type="button" class="btn btn-primary" onclick="openReviewMode()">ادامه‌ی مرور</button>'
+            : '<button type="button" class="btn btn-primary" onclick="restartFlashcards()">تمرین دوباره</button>'}
           <button type="button" class="btn btn-white" onclick="goHome()">بازگشت به خانه</button>
         </div>
-      </div>
-    `;
+      </div>`;
     return;
   }
-
   const w = fcSession.list[fcSession.index];
   const art = getArticleInfo(w.word);
-  const total = fcSession.list.length;
-  const num = fcSession.index + 1;
-
+  const meta = `<div class="flashcard-meta"><span>کارت ${toPersianDigits(fcSession.index + 1)} از ${toPersianDigits(fcSession.list.length)}</span><span dir="ltr">${escapeHtml(w.meta)}</span></div>`;
+  const actions = `<div class="fc-actions">
+      <button type="button" class="btn btn-know" onclick="answerFlashcard(true)">بلد بودم ✓</button>
+      <button type="button" class="btn btn-dont-know" onclick="answerFlashcard(false)">بلد نبودم ✗</button>
+    </div>`;
+  const cardAttrs = `class="flashcard" tabindex="0" role="button" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();flipFlashcard();}" ontouchstart="onCardTouchStart(event)" ontouchend="onCardTouchEnd(event)"`;
   if (!fcSession.flipped) {
     container.innerHTML = `
-      <div class="flashcard-stage">
-        <div class="flashcard-meta">
-          <span>کارت ${toPersianDigits(num)} از ${toPersianDigits(total)}</span>
-          <span>${escapeHtml(w.thema)}</span>
-        </div>
-        <div class="flashcard" tabindex="0" role="button" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();flipFlashcard();}" ontouchstart="onCardTouchStart(event)" ontouchend="onCardTouchEnd(event)" aria-label="کارت واژه — برای دیدن معنی کلیک کنید">
+      <div class="flashcard-stage">${meta}
+        <div ${cardAttrs} aria-label="کارت واژه — برای دیدن معنی بزنید">
           <div class="fc-front-word ${art.cls}"><bdi dir="ltr">${escapeHtml(w.word)}</bdi></div>
-          <button type="button" class="fc-speak-btn" onclick="event.stopPropagation(); speakByWordId(${w.id}, 'word')">🔊 تلفظ آلمانی</button>
-          <div class="fc-hint">برای دیدن معنی و مثال روی کارت بزنید (یا به چپ/راست بکشید)</div>
-        </div>
-        <div class="fc-actions">
-          <button type="button" class="btn btn-know" onclick="answerFlashcard(true)">بلد بودم ✓</button>
-          <button type="button" class="btn btn-dont-know" onclick="answerFlashcard(false)">بلد نبودم ✗</button>
-        </div>
-      </div>
-    `;
+          <button type="button" class="fc-speak-btn" onclick="event.stopPropagation(); speakByWordId('${w.id}', 'word')">🔊 تلفظ آلمانی</button>
+          <div class="fc-hint">برای دیدن معنی و مثال روی کارت بزن (یا به چپ/راست بکش)</div>
+        </div>${actions}
+      </div>`;
   } else {
     container.innerHTML = `
-      <div class="flashcard-stage">
-        <div class="flashcard-meta">
-          <span>کارت ${toPersianDigits(num)} از ${toPersianDigits(total)}</span>
-          <span>${escapeHtml(w.thema)}</span>
-        </div>
-        <div class="flashcard" tabindex="0" role="button" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();flipFlashcard();}" ontouchstart="onCardTouchStart(event)" ontouchend="onCardTouchEnd(event)">
+      <div class="flashcard-stage">${meta}
+        <div ${cardAttrs}>
           <div class="fc-back">
             <div class="fc-back-head">
               <span class="fc-back-word ${art.cls}"><bdi dir="ltr">${escapeHtml(w.word)}</bdi></span>
-              <button type="button" class="fc-speak-btn" onclick="event.stopPropagation(); speakByWordId(${w.id}, 'word')">🔊</button>
+              <button type="button" class="fc-speak-btn" onclick="event.stopPropagation(); speakByWordId('${w.id}', 'word')">🔊</button>
             </div>
-            <div class="fc-line">
-              <span><strong>معنی:</strong> ${escapeHtml(w.meaning)}</span>
-            </div>
-            <div class="fc-line">
-              <span><strong>Plural:</strong> <bdi dir="ltr">${escapeHtml(w.plural)}</bdi></span>
-            </div>
+            <div class="fc-line"><span><strong>معنی:</strong> ${escapeHtml(w.meaning)}</span></div>
+            ${w.extraLabel && w.extra ? `<div class="fc-line"><span><strong>${w.extraLabel}:</strong> <bdi dir="ltr">${escapeHtml(w.extra)}</bdi></span></div>` : ''}
+            ${w.sec === 'b2' ? `<div class="fc-line"><span><strong>Synonyme:</strong> <bdi dir="ltr">${escapeHtml(w.syn || '–')}</bdi></span></div>` : ''}
             <div class="fc-line">
               <span class="fc-line-de"><strong>Beispiel:</strong> ${escapeHtml(w.beispiel)}</span>
-              <button type="button" class="fc-speak-btn" onclick="event.stopPropagation(); speakByWordId(${w.id}, 'example')">🔊 تلفظ جمله</button>
+              <button type="button" class="fc-speak-btn" onclick="event.stopPropagation(); speakByWordId('${w.id}', 'example')">🔊 تلفظ جمله</button>
             </div>
-            <div class="fc-line">
-              <span><strong>ترجمه:</strong> ${escapeHtml(w.tarjomeh)}</span>
-            </div>
+            <div class="fc-line"><span><strong>ترجمه:</strong> ${escapeHtml(w.tarjomeh)}</span></div>
           </div>
-        </div>
-        <div class="fc-actions">
-          <button type="button" class="btn btn-know" onclick="answerFlashcard(true)">بلد بودم ✓</button>
-          <button type="button" class="btn btn-dont-know" onclick="answerFlashcard(false)">بلد نبودم ✗</button>
-        </div>
-      </div>
-    `;
+        </div>${actions}
+      </div>`;
   }
 }
-
-function flipFlashcard() {
-  fcSession.flipped = !fcSession.flipped;
-  renderFlashcard();
-}
-
+function flipFlashcard() { fcSession.flipped = !fcSession.flipped; renderFlashcard(); }
 function answerFlashcard(known) {
   const w = fcSession.list[fcSession.index];
   if (!w) return;
-  if (known) {
-    fcSession.knownCount++;
-    markWordKnown(w.id, fcSession.isReview);
-  } else {
-    fcSession.unknownCount++;
-    markWordUnknown(w.id);
-  }
+  if (known) fcSession.knownCount++; else fcSession.unknownCount++;
+  gradeWord(w.id, known);
   fcSession.index++;
   fcSession.flipped = false;
   renderFlashcard();
+  refreshAfterAnswer();
 }
-
 function restartFlashcards() {
-  fcSession.index = 0;
-  fcSession.flipped = false;
-  fcSession.knownCount = 0;
-  fcSession.unknownCount = 0;
+  Object.assign(fcSession, { index: 0, flipped: false, knownCount: 0, unknownCount: 0 });
   renderFlashcard();
 }
-
-function onCardTouchStart(e) {
-  if (e.changedTouches && e.changedTouches[0]) {
-    touchStartX = e.changedTouches[0].clientX;
-  }
-}
-
+function onCardTouchStart(e) { if (e.changedTouches && e.changedTouches[0]) touchStartX = e.changedTouches[0].clientX; }
 function onCardTouchEnd(e) {
   if (touchStartX === null || !e.changedTouches || !e.changedTouches[0]) return;
   const dx = e.changedTouches[0].clientX - touchStartX;
   touchStartX = null;
   if (Math.abs(dx) < 55) return;
-  // Swipe right => known, swipe left => unknown
-  if (dx > 0) answerFlashcard(true);
-  else answerFlashcard(false);
+  answerFlashcard(dx > 0); // swipe right = known, left = not known
 }
 
-function shuffleArray(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+// ---------------- Quiz ----------------
+function pickDistinct(pool, valueOf, exclude, n) {
+  const seen = new Set(exclude);
+  const out = [];
+  for (const item of shuffleArray(pool)) {
+    const v = valueOf(item);
+    if (!v || seen.has(v)) continue;
+    seen.add(v); out.push(v);
+    if (out.length >= n) break;
   }
-  return copy;
+  return out;
 }
 
-function startQuizSession(themeWords, container) {
-  const pool = shuffleArray(themeWords);
-  const count = Math.min(10, pool.length);
-  const chosen = pool.slice(0, count);
-
-  const questions = chosen.map((w, idx) => {
+function buildQuestion(w, type, pool) {
+  const allSec = SECTIONS[w.sec].words;
+  const src = pool.length >= 8 ? pool : allSec;
+  if (type === 'article') {
     const nounArt = getQuizNounArticle(w.word);
-    const modeRoll = idx % 3;
+    if (!nounArt) return null;
+    const base = w.word.replace(/^(der|die|das)\s+/i, '');
+    return { word: w, typeLabel: 'تشخیص آرتیکل درست', prompt: `آرتیکل درست واژه‌ی «${base}» (${w.meaning}) کدام است؟`,
+      isLtrOptions: true, options: ['der', 'die', 'das'], correctIndex: ['der', 'die', 'das'].indexOf(nounArt) };
+  }
+  if (type === 'synonym') {
+    const mine = synList(w);
+    if (!mine.length) return null;
+    const correct = mine[Math.floor(Math.random() * mine.length)];
+    const others = allSec.filter(o => o.id !== w.id && hasSyn(o));
+    const d = pickDistinct(others, o => { const l = synList(o); return l[Math.floor(Math.random() * l.length)]; },
+      [...mine, w.word], 3).filter(x => !mine.includes(x));
+    if (d.length < 3) return null;
+    const opts = shuffleArray([correct, ...d]);
+    return { word: w, typeLabel: 'هم‌معنی آلمانی', prompt: `هم‌معنی آلمانی «${w.word}» کدام است؟`,
+      isLtrOptions: true, options: opts, correctIndex: opts.indexOf(correct) };
+  }
+  if (type === 'word') {
+    const d = pickDistinct(src.filter(o => o.id !== w.id && o.meaning !== w.meaning), o => o.word, [w.word], 3);
+    const opts = shuffleArray([w.word, ...d]);
+    return { word: w, typeLabel: 'واژه‌ی آلمانی از روی معنی', prompt: `معادل آلمانی «${w.meaning}» کدام است؟`,
+      isLtrOptions: true, options: opts, correctIndex: opts.indexOf(w.word) };
+  }
+  const d = pickDistinct(src.filter(o => o.id !== w.id), o => o.meaning, [w.meaning], 3);
+  const opts = shuffleArray([w.meaning, ...d]);
+  return { word: w, typeLabel: 'معنی فارسی از روی واژه', prompt: `معنی واژه‌ی «${w.word}» چیست؟`,
+    isLtrOptions: false, options: opts, correctIndex: opts.indexOf(w.meaning) };
+}
 
-    if (modeRoll === 2 && nounArt) {
-      const baseNoun = w.word.replace(/^(der|die|das)\s+/i, '');
-      return {
-        word: w,
-        typeLabel: 'تشخیص آرتیکل درست',
-        prompt: `آرتیکل درست واژه‌ی «${baseNoun}» (${w.meaning}) کدام است؟`,
-        isLtrOptions: true,
-        options: ['der', 'die', 'das'],
-        correctIndex: ['der', 'die', 'das'].indexOf(nounArt)
-      };
-    }
-
-    const distractors = shuffleArray(
-      (themeWords.length >= 4 ? themeWords : WORDS).filter(other => other.id !== w.id)
-    ).slice(0, 3);
-
-    if (modeRoll === 1) {
-      const opts = shuffleArray([w, ...distractors]);
-      return {
-        word: w,
-        typeLabel: 'واژه‌ی آلمانی از روی معنی',
-        prompt: `معادل آلمانی «${w.meaning}» کدام است؟`,
-        isLtrOptions: true,
-        options: opts.map(o => o.word),
-        correctIndex: opts.findIndex(o => o.id === w.id)
-      };
-    }
-
-    const opts = shuffleArray([w, ...distractors]);
-    return {
-      word: w,
-      typeLabel: 'معنی فارسی از روی واژه',
-      prompt: `معنی واژه‌ی «${w.word}» چیست؟`,
-      isLtrOptions: false,
-      options: opts.map(o => o.meaning),
-      correctIndex: opts.findIndex(o => o.id === w.id)
-    };
+function startQuizSession(words, container) {
+  const chosen = shuffleArray(words).slice(0, Math.min(10, words.length));
+  const rotation = ['meaning', 'word', 'article', 'synonym'];
+  const questions = chosen.map((w, idx) => {
+    const first = rotation[idx % 4];
+    const order = [first, ...shuffleArray(rotation.filter(t => t !== first))];
+    for (const t of order) { const q = buildQuestion(w, t, words); if (q) return q; }
+    return buildQuestion(w, 'meaning', words);
   });
-
-  quizSession = {
-    questions,
-    index: 0,
-    score: 0,
-    answered: false,
-    selectedIndex: null,
-    wrongIds: [],
-    containerId: container.id
-  };
+  quizSession = { questions, index: 0, score: 0, answered: false, selectedIndex: null, wrongIds: [], containerId: container.id };
   renderQuiz();
 }
 
 function renderQuiz() {
   const container = document.getElementById(quizSession.containerId);
   if (!container) return;
-
+  if (!quizSession.questions.length) {
+    container.innerHTML = '<div class="panel completion-box"><p class="hero-note">واژه‌ای برای کوییز نیست.</p></div>';
+    return;
+  }
   if (quizSession.index >= quizSession.questions.length) {
     const total = quizSession.questions.length;
-    const pct = total ? Math.round((quizSession.score / total) * 100) : 0;
+    const p = pct(quizSession.score, total);
+    const praise = p >= 80 ? 'عالی بود! 🌟' : p >= 50 ? 'خوب پیش رفتی! 💪' : 'ادامه بده، با مرور بهتر می‌شود! 🌱';
     container.innerHTML = `
       <div class="panel completion-box">
         <div style="font-size: 2.5rem;">🏆</div>
-        <h3 class="section-title">نتیجه‌ی کوییز: ${toPersianDigits(quizSession.score)} از ${toPersianDigits(total)} (${toPersianDigits(pct)}٪)</h3>
-        <p class="hero-note">
-          ${quizSession.wrongIds.length > 0
-            ? `${toPersianDigits(quizSession.wrongIds.length)} واژه‌ی اشتباه به بخش «مرور امروز» اضافه شد تا در چرخه‌ی تکرار فاصله‌دار مرور شوند.`
-            : 'عالی بود! به همه‌ی سؤال‌ها پاسخ درست دادی.'}
-        </p>
+        <h3 class="section-title">نتیجه‌ی کوییز: ${toPersianDigits(quizSession.score)} از ${toPersianDigits(total)} (${toPersianDigits(p)}٪)</h3>
+        <p class="hero-note">${praise}</p>
+        <p class="hero-note">${quizSession.wrongIds.length
+          ? `${toPersianDigits(quizSession.wrongIds.length)} واژه‌ی اشتباه به «مرور امروز» اضافه شد.`
+          : 'به همه‌ی سؤال‌ها درست جواب دادی.'}</p>
         <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: center;">
-          <button type="button" class="btn btn-primary" onclick="switchThemeMode('quiz')">کوییز جدید</button>
+          <button type="button" class="btn btn-primary" onclick="switchMode('quiz')">کوییز جدید</button>
           <button type="button" class="btn btn-white" onclick="openReviewMode()">رفتن به مرور امروز</button>
         </div>
-      </div>
-    `;
+      </div>`;
     return;
   }
-
   const q = quizSession.questions[quizSession.index];
   const w = q.word;
   const art = getArticleInfo(w.word);
-
   container.innerHTML = `
     <div class="quiz-stage">
       <div class="flashcard-meta">
@@ -683,57 +881,42 @@ function renderQuiz() {
         <div class="quiz-options">
           ${q.options.map((opt, i) => {
             let cls = 'quiz-option';
-            if (quizSession.answered) {
-              if (i === q.correctIndex) cls += ' correct';
-              else if (i === quizSession.selectedIndex) cls += ' wrong';
-            }
-            return `
-              <button type="button" class="${cls}" ${quizSession.answered ? 'disabled' : ''} onclick="selectQuizOption(${i})">
+            if (quizSession.answered) { if (i === q.correctIndex) cls += ' correct'; else if (i === quizSession.selectedIndex) cls += ' wrong'; }
+            return `<button type="button" class="${cls}" ${quizSession.answered ? 'disabled' : ''} onclick="selectQuizOption(${i})">
                 <span ${q.isLtrOptions ? 'dir="ltr"' : ''}>${escapeHtml(opt)}</span>
                 ${quizSession.answered && i === q.correctIndex ? '<span>✓</span>' : ''}
                 ${quizSession.answered && i === quizSession.selectedIndex && i !== q.correctIndex ? '<span>✗</span>' : ''}
-              </button>
-            `;
+              </button>`;
           }).join('')}
         </div>
-
         ${quizSession.answered ? `
           <div class="quiz-feedback">
             <div><strong>پاسخ درست:</strong> <span class="${art.cls}" style="font-weight: 800;"><bdi dir="ltr">${escapeHtml(w.word)}</bdi></span> — ${escapeHtml(w.meaning)}</div>
+            ${hasSyn(w) ? `<div><strong>Synonyme:</strong> <bdi dir="ltr">${escapeHtml(w.syn)}</bdi></div>` : ''}
             <div class="word-item-example-de" style="margin-top: var(--space-xs);">
               <bdi dir="ltr">${escapeHtml(w.beispiel)}</bdi>
-              <button type="button" class="fc-speak-btn" style="min-height: 34px; padding: 0.2rem 0.6rem;" onclick="speakByWordId(${w.id}, 'example')">🔊</button>
+              <button type="button" class="fc-speak-btn" style="min-height: 34px; padding: 0.2rem 0.6rem;" onclick="speakByWordId('${w.id}', 'example')">🔊</button>
             </div>
             <div class="word-item-example-fa">${escapeHtml(w.tarjomeh)}</div>
             <div style="margin-top: var(--space-sm);">
-              <button type="button" class="btn btn-primary" onclick="nextQuizQuestion()">
-                ${quizSession.index + 1 < quizSession.questions.length ? 'سؤال بعدی ←' : 'مشاهده‌ی نتیجه'}
-              </button>
+              <button type="button" class="btn btn-primary" onclick="nextQuizQuestion()">${quizSession.index + 1 < quizSession.questions.length ? 'سؤال بعدی ←' : 'مشاهده‌ی نتیجه'}</button>
             </div>
-          </div>
-        ` : ''}
+          </div>` : ''}
       </div>
-    </div>
-  `;
+    </div>`;
 }
-
 function selectQuizOption(idx) {
   if (quizSession.answered) return;
   const q = quizSession.questions[quizSession.index];
   quizSession.answered = true;
   quizSession.selectedIndex = idx;
-
-  if (idx === q.correctIndex) {
-    quizSession.score++;
-  } else {
-    if (!quizSession.wrongIds.includes(q.word.id)) {
-      quizSession.wrongIds.push(q.word.id);
-    }
-    markWordUnknown(q.word.id);
-  }
+  const ok = idx === q.correctIndex;
+  if (ok) quizSession.score++;
+  else if (!quizSession.wrongIds.includes(q.word.id)) quizSession.wrongIds.push(q.word.id);
+  gradeWord(q.word.id, ok);
   renderQuiz();
+  refreshAfterAnswer();
 }
-
 function nextQuizQuestion() {
   quizSession.index++;
   quizSession.answered = false;
@@ -741,37 +924,25 @@ function nextQuizQuestion() {
   renderQuiz();
 }
 
-function normalizeState(saved) {
-  if (!saved || typeof saved !== 'object') return null;
-  return {
-    knownIds: Array.isArray(saved.knownIds) ? saved.knownIds : [],
-    srs: saved.srs && typeof saved.srs === 'object' ? saved.srs : {},
-    streak: typeof saved.streak === 'number' ? saved.streak : 0,
-    lastPracticeDate: saved.lastPracticeDate || null
-  };
-}
-
-// Called by js/firebase-app.js after sign-in (or in ?local=1 mode) with the loaded state.
+// ---------------- Entry points (used by js/firebase-app.js) ----------------
 function startApp(saved) {
-  appState = normalizeState(saved) || { knownIds: [], srs: {}, streak: 0, lastPracticeDate: null };
+  store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), b2: emptySection() };
   fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
   quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };
   clearSearch();
-  goHome();
-  renderThemesGrid();
-  updateHeaderAndHomeStats();
+  if (store.lastSection) { currentSection = store.lastSection; goHome(); }
+  else goPicker();
 }
-
-// Used when another device updates the cloud copy while this page is open.
+// Another device updated the cloud copy while this page is open.
 function replaceAppState(saved) {
-  const s = normalizeState(saved);
+  const s = normalizeStore(saved);
   if (!s) return;
-  appState = s;
-  renderThemesGrid();
-  updateHeaderAndHomeStats();
+  store = s;
+  if (currentView === 'picker') renderPicker();
+  else if (currentView === 'home') renderHome();
+  else if (currentView === 'group') renderThemeFilter();
+  updateHeader();
 }
+function getAppState() { return store; }
 
-function getAppState() { return appState; }
-
-window.A1App = { startApp, replaceAppState, getAppState, normalizeState, WORDS, THEMES };
-  
+window.A1App = { startApp, replaceAppState, getAppState, normalizeState: normalizeStore, hasProgress, toCloud, SECTIONS };

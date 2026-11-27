@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="DEweg – واژه‌آموز آلمانی A1 برای فارسی‌زبان‌ها: فلش‌کارت، کوییز و مرور فاصله‌دار">
+  <meta name="description" content="DEweg – واژه‌آموز آلمانی A1 و B2 برای فارسی‌زبان‌ها: فلش‌کارت، کوییز و مرور فاصله‌دار">
   <meta name="theme-color" content="#173459">
   <meta name="application-name" content="DEweg">
   <meta name="apple-mobile-web-app-title" content="DEweg">
@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -26,8 +26,8 @@
     <div class="panel login-card">
       <img class="login-logo" src="icons/icon-192.png" alt="" width="88" height="88">
       <h1 class="brand-title login-title" dir="ltr">DEweg</h1>
-      <p class="login-tagline">واژه‌آموز آلمانی A1</p>
-      <p class="hero-note login-sub">بر پایه فهرست واژگان Goethe-Zertifikat A1: Start Deutsch 1</p>
+      <p class="login-tagline">واژه‌آموز آلمانی A1 و B2</p>
+      <p class="hero-note login-sub">A1 از فهرست واژگان Goethe · B2 از کتاب Sicher B2.1</p>
       <p class="hero-note">با حساب گوگل وارد شو تا پیشرفتت روی گوشی و کامپیوتر ذخیره و همگام شود.</p>
       <button type="button" id="google-login-btn" class="btn btn-google" disabled>
         <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -40,13 +40,19 @@
   <div id="app-root" class="hidden">
   <header class="app-header">
     <div class="header-inner">
-      <div>
-        <h1 class="brand-title" dir="ltr">DEweg</h1>
-        <p class="brand-subtitle">واژه‌آموز آلمانی A1 · بر پایه فهرست واژگان Goethe-Zertifikat A1: Start Deutsch 1</p>
+      <div class="brand-wrap">
+        <button type="button" class="brand-btn" onclick="goPicker()" aria-label="انتخاب بخش">
+          <h1 class="brand-title" dir="ltr">DEweg</h1>
+        </button>
+        <p id="brand-subtitle" class="brand-subtitle">واژه‌آموز آلمانی برای فارسی‌زبان‌ها · A1 و B2</p>
       </div>
       <nav class="header-actions" aria-label="ناوبری اصلی">
-        <button type="button" class="btn btn-primary" onclick="goHome()">🏠 خانه (۱۵ تم)</button>
-        <button type="button" class="btn btn-white" onclick="openReviewMode()">
+        <div class="seg-switch" role="group" aria-label="بخش">
+          <button type="button" id="seg-a1" class="seg-btn" dir="ltr" onclick="openSection('a1')" aria-pressed="false">A1</button>
+          <button type="button" id="seg-b2" class="seg-btn" dir="ltr" onclick="openSection('b2')" aria-pressed="false">B2</button>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="goPicker()">🏠 خانه</button>
+        <button type="button" id="header-review-btn" class="btn btn-white hidden" onclick="openReviewMode()">
           🔁 مرور امروز
           <span id="header-review-badge" class="badge-count">0</span>
         </button>
@@ -60,39 +66,59 @@
   </header>
 
   <main class="page-grid">
-    <!-- HOME VIEW -->
-    <div id="view-home">
-      <section class="hero-grid">
+    <!-- SECTION PICKER (main home) -->
+    <div id="view-picker">
+      <section class="picker-head">
+        <h2 class="section-title">کدام بخش را می‌خوانی؟</h2>
+        <p class="hero-note">پیشرفت، استریک و مرور هر بخش جدا ذخیره می‌شود.</p>
+      </section>
+      <div id="picker-grid" class="picker-grid"></div>
+    </div>
+
+    <!-- SECTION HOME -->
+    <div id="view-home" class="hidden">
+      <section class="panel section-bar">
+        <div class="section-bar-main">
+          <span id="home-section-badge" class="level-badge level-a1" dir="ltr">A1</span>
+          <div>
+            <h2 id="home-section-title" class="section-title">واژه‌آموز آلمانی</h2>
+            <p id="home-section-tagline" class="hero-note section-bar-tagline"></p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-white" onclick="goPicker()">⇄ تغییر بخش</button>
+      </section>
+
+      <section class="hero-grid" style="margin-top: var(--space-lg);">
         <div class="panel hero-card">
-          <div class="streak-pill">🔥 <span id="home-streak">0</span> روز تمرین پیاپی</div>
-          <p class="hero-lead">عالی پیش میری! روزی ۱۰ دقیقه مرور فاصله‌دار از ساعت‌ها حفظ کردن مؤثرتر است.</p>
-          <p class="hero-note">هر واژه را با حرف تعریف رنگی (<bdi dir="ltr" class="text-der">der</bdi> آبی، <bdi dir="ltr" class="text-die">die</bdi> قرمز، <bdi dir="ltr" class="text-das">das</bdi> سبز) و صدای بلند بخوان.</p>
+          <div class="streak-row">
+            <div class="streak-pill">🔥 <span id="home-streak">0</span> روز تمرین پیاپی</div>
+            <span class="best-pill">🏅 بهترین: <span id="home-best">0</span> روز</span>
+          </div>
+          <p id="home-streak-note" class="hero-note"></p>
+          <div class="week-wrap">
+            <div class="stat-label">فعالیت ۷ روز اخیر</div>
+            <div id="home-week"></div>
+          </div>
+          <p class="hero-lead">روزی ۱۰ دقیقه مرور فاصله‌دار از ساعت‌ها حفظ کردن مؤثرتر است.</p>
           <div class="hero-buttons">
             <button type="button" class="btn btn-primary" onclick="openReviewMode()">🔁 شروع مرور امروز (<span id="hero-review-count">0</span> واژه)</button>
           </div>
         </div>
 
-        <div class="panel stats-card" aria-label="آمار یادگیری">
-          <div class="stat-tile">
+        <div class="panel stats-card mastery-card" aria-label="آمار یادگیری">
+          <div class="mastery-head">
             <div>
-              <div class="stat-label">واژه‌های بلدشده</div>
-              <div class="stat-label"><span id="stat-known-sub">0 از 0 واژه</span></div>
+              <div class="stat-label">میزان تسلط</div>
+              <div id="stat-mastery-sub" class="stat-label"></div>
             </div>
-            <div id="stat-known" class="stat-value">0</div>
+            <div id="stat-mastery-pct" class="stat-value">۰٪</div>
           </div>
-          <div class="stat-tile">
-            <div>
-              <div class="stat-label">نیاز به مرور</div>
-              <div class="stat-label">تکرار فاصله‌دار</div>
-            </div>
-            <div id="stat-review" class="stat-value">0</div>
-          </div>
-          <div class="stat-tile">
-            <div>
-              <div class="stat-label">تم‌های کامل</div>
-              <div class="stat-label">از ۱۵ تم</div>
-            </div>
-            <div id="stat-themes-done" class="stat-value">0</div>
+          <div id="home-stack"></div>
+          <p class="hero-note mastery-help">«تسلط» یعنی واژه را دست‌کم دو بار در دو روز جدا درست جواب داده‌ای، یا در مرور ۷ یا ۱۴ روزه بلد بوده‌ای.</p>
+          <div class="mini-tiles">
+            <div class="stat-tile"><div class="stat-label">موعد مرور امروز</div><div id="stat-due" class="stat-value">0</div></div>
+            <div class="stat-tile"><div class="stat-label">در حال یادگیری</div><div id="stat-learning" class="stat-value">0</div></div>
+            <div class="stat-tile"><div><div id="stat-groups-label" class="stat-label">کامل‌شده</div><div id="stat-groups-sub" class="stat-label"></div></div><div id="stat-groups-done" class="stat-value">0</div></div>
           </div>
         </div>
       </section>
@@ -106,9 +132,9 @@
             <span class="art-pill art-das"><bdi dir="ltr">das</bdi> خنثی (سبز)</span>
           </div>
           <div class="search-box">
-            <label for="global-search" class="search-label">جست‌وجوی سریع در همه واژه‌ها (آلمانی یا فارسی)</label>
+            <label for="global-search" id="search-label" class="search-label">جست‌وجو در همه‌ی واژه‌ها</label>
             <div class="search-input-wrap">
-              <input id="global-search" class="search-input" type="search" placeholder="مثلاً: Bahnhof یا ایستگاه..." oninput="handleSearch(this.value)">
+              <input id="global-search" class="search-input" type="search" placeholder="" oninput="handleSearch(this.value)">
               <button type="button" id="clear-search-btn" class="btn btn-white hidden" onclick="clearSearch()">پاک کردن</button>
             </div>
           </div>
@@ -118,37 +144,33 @@
 
       <section style="margin-top: var(--space-lg);">
         <div class="section-head">
-          <h2 class="section-title">۱۵ تم واژگان سطح A1</h2>
-          <span id="overall-progress-badge" class="progress-summary">پیشرفت کل: ۰٪ (۰ از ۰)</span>
+          <h2 id="groups-title" class="section-title"></h2>
+          <span id="overall-progress-badge" class="progress-summary"></span>
         </div>
-        <div id="themes-grid" class="themes-grid"></div>
-      </section>
-
-      <section class="panel creator-card" style="margin-top: var(--space-lg);">
-        <p class="creator-text">ساخته‌شده توسط مهشید برات‌زاده، تراپیست تحلیلی و مربی یادگیری زبان آلمانی برای فارسی‌زبان‌ها</p>
-        <a class="btn btn-white creator-x" dir="ltr" href="https://x.com/mahshidbre" target="_blank" rel="noopener">X: @mahshidbre</a>
+        <div id="groups-grid" class="themes-grid"></div>
       </section>
     </div>
 
-    <!-- THEME VIEW -->
-    <div id="view-theme" class="hidden">
+    <!-- GROUP VIEW (A1 theme / B2 Lektion) -->
+    <div id="view-group" class="hidden">
       <div class="panel theme-header">
         <div class="theme-title-wrap">
           <button type="button" class="btn btn-white" onclick="goHome()">← بازگشت</button>
-          <span id="theme-view-emoji" class="theme-emoji" aria-hidden="true"></span>
+          <span id="group-view-emoji" class="theme-emoji" aria-hidden="true"></span>
           <div>
-            <h2 id="theme-view-title" class="section-title" style="direction: ltr; text-align: right;"></h2>
-            <p id="theme-view-subtitle" class="hero-note" style="font-size: var(--label-size);"></p>
+            <h2 id="group-view-title" class="section-title" dir="ltr" style="text-align: right;"></h2>
+            <p id="group-view-subtitle" class="hero-note" style="font-size: var(--label-size);"></p>
           </div>
         </div>
         <div class="mode-tabs" role="tablist">
-          <button type="button" id="tab-flashcards" class="mode-tab active" role="tab" onclick="switchThemeMode('flashcards')">🃏 فلشکارت</button>
-          <button type="button" id="tab-quiz" class="mode-tab" role="tab" onclick="switchThemeMode('quiz')">📝 کوییز</button>
-          <button type="button" id="tab-list" class="mode-tab" role="tab" onclick="switchThemeMode('list')">📋 فهرست واژه‌ها</button>
+          <button type="button" id="tab-flashcards" class="mode-tab active" role="tab" onclick="switchMode('flashcards')">🃏 فلش‌کارت</button>
+          <button type="button" id="tab-quiz" class="mode-tab" role="tab" onclick="switchMode('quiz')">📝 کوییز</button>
+          <button type="button" id="tab-list" class="mode-tab" role="tab" onclick="switchMode('list')">📋 فهرست واژه‌ها</button>
         </div>
       </div>
-
-      <div id="theme-mode-content" style="margin-top: var(--space-lg);"></div>
+      <div id="theme-filter" class="panel theme-filter hidden" style="margin-top: var(--space-md);"></div>
+      <div id="group-progress" class="panel group-progress" style="margin-top: var(--space-md);"></div>
+      <div id="group-mode-content" style="margin-top: var(--space-lg);"></div>
     </div>
 
     <!-- REVIEW VIEW -->
@@ -157,21 +179,27 @@
         <div class="theme-title-wrap">
           <button type="button" class="btn btn-white" onclick="goHome()">← بازگشت</button>
           <div>
-            <h2 class="section-title">🔁 مرور امروز (تکرار فاصله‌دار)</h2>
-            <p class="hero-note" style="font-size: var(--label-size);">مرور واژه‌هایی که نیاز به تمرین دارند در فاصله‌های ۱، ۳، ۷ و ۱۴ روز</p>
+            <h2 id="review-title" class="section-title">🔁 مرور امروز</h2>
+            <p class="hero-note" style="font-size: var(--label-size);">مرور فاصله‌دار در فاصله‌های ۱، ۳، ۷ و ۱۴ روز</p>
           </div>
         </div>
         <span id="review-queue-pill" class="progress-summary">0 واژه در صف امروز</span>
       </div>
-
       <div id="review-mode-content" style="margin-top: var(--space-lg);"></div>
     </div>
+
+    <!-- Creator card: shown only on the main home (section picker) -->
+    <section id="creator-card" class="panel creator-card" style="margin-top: var(--space-lg);">
+      <p class="creator-text">ساخته‌شده توسط مهشید برات‌زاده، تراپیست تحلیلی و مربی یادگیری زبان آلمانی برای فارسی‌زبان‌ها</p>
+      <a class="btn btn-white creator-x" dir="ltr" href="https://x.com/mahshidbre" target="_blank" rel="noopener">X: @mahshidbre</a>
+    </section>
   </main>
   </div>
 
-  <script src="js/words.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
-  <script type="module" src="js/firebase-app.js?v=3"></script>
+  <script src="js/words.js?v=4"></script>
+  <script src="js/words-b2.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+  <script type="module" src="js/firebase-app.js?v=4"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
