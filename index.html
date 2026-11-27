@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -47,11 +47,12 @@
         <p id="brand-subtitle" class="brand-subtitle">واژه‌آموز آلمانی برای فارسی‌زبان‌ها · A1 و B2</p>
       </div>
       <nav class="header-actions" aria-label="ناوبری اصلی">
-        <div class="seg-switch" role="group" aria-label="بخش">
-          <button type="button" id="seg-a1" class="seg-btn" dir="ltr" onclick="openSection('a1')" aria-pressed="false">A1</button>
-          <button type="button" id="seg-b2" class="seg-btn" dir="ltr" onclick="openSection('b2')" aria-pressed="false">B2</button>
+        <div class="seg-switch" role="group" aria-label="انتخاب بخش">
+          <span class="seg-label">بخش:</span>
+          <button type="button" id="seg-a1" class="seg-btn" onclick="openSection('a1')" aria-pressed="false"><b dir="ltr">A1</b><span class="seg-sub">گوته</span></button>
+          <button type="button" id="seg-b2" class="seg-btn" onclick="openSection('b2')" aria-pressed="false"><b dir="ltr">B2</b><span class="seg-sub" dir="ltr">Sicher</span></button>
         </div>
-        <button type="button" class="btn btn-primary" onclick="goPicker()">🏠 خانه</button>
+        <button type="button" id="home-btn" class="btn btn-primary" onclick="goPicker()">🏠 خانه (انتخاب بخش)</button>
         <button type="button" id="header-review-btn" class="btn btn-white hidden" onclick="openReviewMode()">
           🔁 مرور امروز
           <span id="header-review-badge" class="badge-count">0</span>
@@ -196,10 +197,10 @@
   </main>
   </div>
 
-  <script src="js/words.js?v=4"></script>
-  <script src="js/words-b2.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
-  <script type="module" src="js/firebase-app.js?v=4"></script>
+  <script src="js/words.js?v=5"></script>
+  <script src="js/words-b2.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script type="module" src="js/firebase-app.js?v=5"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });

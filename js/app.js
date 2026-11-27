@@ -421,6 +421,7 @@ function renderPicker() {
       <button type="button" class="panel section-card${store.lastSection === k ? ' last' : ''}" onclick="openSection('${k}')">
         <div class="section-card-top">
           <span class="level-badge level-${k}" dir="ltr">${cfg.label}</span>
+          ${store.lastSection === k ? '<span class="last-chip">آخرین بخشی که خواندی</span>' : ''}
           <span class="theme-emoji" aria-hidden="true">${cfg.emoji}</span>
         </div>
         <h3 class="section-card-title">${escapeHtml(cfg.title)}</h3>
@@ -431,7 +432,8 @@ function renderPicker() {
           <span>🔁 ${toPersianDigits(st.due)} مرور امروز</span>
         </div>
         ${stackedBarHTML(st)}
-        <div class="progress-meta"><span>${toPersianDigits(st.mastered)} از ${toPersianDigits(st.total)} واژه</span><span class="section-card-go">ورود ←</span></div>
+        <div class="progress-meta"><span>${toPersianDigits(st.mastered)} از ${toPersianDigits(st.total)} واژه</span></div>
+        <span class="btn btn-primary section-card-btn">ورود به بخش ${cfg.label} ←</span>
       </button>`;
   }).join('');
 }
@@ -930,8 +932,9 @@ function startApp(saved) {
   fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
   quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };
   clearSearch();
-  if (store.lastSection) { currentSection = store.lastSection; goHome(); }
-  else goPicker();
+  // Always land on the section picker (same on phone and desktop); the last section is only highlighted.
+  if (store.lastSection) currentSection = store.lastSection;
+  goPicker();
 }
 // Another device updated the cloud copy while this page is open.
 function replaceAppState(saved) {
