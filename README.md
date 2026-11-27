@@ -1,4 +1,4 @@
-# واژه‌آموز آلمانی A1 — نسخه‌ی وب‌سایت
+# DEweg — واژه‌آموز آلمانی A1
 
 سایت ایستا (بدون build) برای GitHub Pages، با ورود گوگل و ذخیره‌ی پیشرفت هر نفر در Firebase.
 
@@ -7,6 +7,7 @@
 | فایل | کار |
 |---|---|
 | `index.html` | صفحه‌ی اصلی (صفحه‌ی ورود + اپ) |
+| `manifest.webmanifest`, `sw.js`, `icons/` | نصب روی صفحه‌ی اصلی گوشی با اسم DEweg و کار آفلاین |
 | `css/style.css` | طراحی (همان طراحی اصلی + صفحه‌ی ورود) |
 | `js/words.js` | همه‌ی ۷۷۸ واژه، بدون تغییر |
 | `js/app.js` | منطق اپ: فلش‌کارت، کوییز، مرور فاصله‌دار ۱/۳/۷/۱۴، استریک |
@@ -59,10 +60,10 @@
 
 ## مرحله ۷: انتشار روی GitHub Pages
 
-1. در <https://github.com> یک مخزن (repository) **Public** بسازید، مثلاً `a1`.
+1. در <https://github.com> یک مخزن (repository) **Public** بسازید، مثلاً `deweg`.
 2. همه‌ی فایل‌های این پوشه (از جمله `.nojekyll`، `css/` و `js/`) را در ریشه‌ی مخزن بگذارید: **Add file → Upload files** → فایل‌ها و پوشه‌ها را بکشید و رها کنید → **Commit changes**.
 3. **Settings → Pages** → در **Build and deployment**: Source = **Deploy from a branch**، Branch = `main` و پوشه `/ (root)` → **Save**.
-4. یکی دو دقیقه بعد سایت روی این آدرس بالا می‌آید: `https://<USERNAME>.github.io/a1/`
+4. یکی دو دقیقه بعد سایت روی این آدرس بالا می‌آید: `https://<USERNAME>.github.io/deweg/`
 
 ## تست
 

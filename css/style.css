@@ -977,3 +977,6 @@ header { position: static !important; }
 @media (max-width: 640px) {
   .user-name { max-width: 6rem; }
 }
+
+.login-logo { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 4px 14px rgba(23,52,89,.25); }
+.login-tagline { margin: 0; font-weight: 700; color: var(--primary); }
