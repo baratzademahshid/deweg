@@ -1,9 +1,9 @@
 // DEweg service worker: offline app shell.
-// HTML: network-first. Own static files: stale-while-revalidate.
+// HTML and own files: network-first (so updates arrive immediately), cache as offline fallback.
 // Firebase SDK files + Google Fonts: cache-first. Firebase/Google API calls are never cached.
-const VERSION = 'deweg-v1';
+const VERSION = 'deweg-v3';
 const SHELL = [
-  './', './index.html', './css/style.css', './js/words.js', './js/app.js', './js/firebase-app.js',
+  './', './index.html', './css/style.css?v=3', './js/words.js?v=3', './js/app.js?v=3', './js/firebase-app.js?v=3',
   './firebase-config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];
@@ -56,9 +56,10 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  e.respondWith(caches.open(VERSION).then(async (c) => {
-    const hit = await c.match(req, { ignoreSearch: true });
-    const net = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
-    return hit || net;
-  }));
+  e.respondWith(
+    fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })))
+  );
 });

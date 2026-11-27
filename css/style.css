@@ -980,3 +980,13 @@ header { position: static !important; }
 
 .login-logo { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 4px 14px rgba(23,52,89,.25); }
 .login-tagline { margin: 0; font-weight: 700; color: var(--primary); }
+
+.voice-notice {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50;
+  max-width: 560px; margin: 0 auto;
+  display: flex; gap: 0.75rem; align-items: flex-start; justify-content: space-between;
+  background: #fff7ed; color: #7c2d12; border: 1px solid #fed7aa; border-radius: 14px;
+  padding: 0.75rem 0.9rem; font-size: 0.88rem; line-height: 1.9;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.voice-notice .btn { flex: 0 0 auto; min-height: 34px; padding: 0.2rem 0.75rem; }

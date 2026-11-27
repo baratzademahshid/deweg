@@ -77,15 +77,76 @@ function getQuizNounArticle(wordStr) {
   return info.article;
 }
 
+// ---- German text-to-speech (Web Speech API) ----
+// Mobile browsers often return an empty voice list at first and ignore utter.lang
+// unless a German voice is set explicitly, so we pick and cache one.
+let germanVoice = null;
+let voicesChecked = false;   // true once the browser has reported a non-empty voice list
+const PREFERRED_VOICE_NAMES = /google|anna|helena|markus|petra|yannick|katja|conrad|hedda|stefan|vicki|siri|enhanced|premium/i;
+
+function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+
+function pickGermanVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return germanVoice;
+  voicesChecked = true;
+  const german = voices.filter(v => normLang(v.lang).startsWith('de'));
+  if (!german.length) { germanVoice = null; return null; }
+  const score = (v) => (normLang(v.lang) === 'de-de' ? 10 : 0) + (PREFERRED_VOICE_NAMES.test(v.name) ? 5 : 0) + (v.default ? 1 : 0);
+  german.sort((a, b) => score(b) - score(a));
+  germanVoice = german[0];
+  return germanVoice;
+}
+
+(function initGermanVoices() {
+  if (!('speechSynthesis' in window)) return;
+  pickGermanVoice();
+  try { window.speechSynthesis.addEventListener('voiceschanged', pickGermanVoice); } catch (e) { window.speechSynthesis.onvoiceschanged = pickGermanVoice; }
+  let tries = 0;
+  const poll = setInterval(() => { tries++; pickGermanVoice(); if (germanVoice || tries > 20) clearInterval(poll); }, 250);
+})();
+
+function showVoiceNotice() {
+  try { if (localStorage.getItem('deweg:voiceNoticeDismissed') === '1') return; } catch (e) {}
+  if (document.getElementById('voice-notice')) return;
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && 'ontouchend' in document);
+  const isAndroid = /Android/i.test(ua);
+  const ios = 'آیفون: Settings ← Accessibility ← Spoken Content ← Voices ← German (Deutsch) و یک صدا را دانلود کن.';
+  const android = 'اندروید: Settings ← System ← Languages ← Text-to-speech output ← Google speech engine ← Install voice data ← German.';
+  const steps = isIOS ? ios : isAndroid ? android : (ios + '<br>' + android);
+  const box = document.createElement('div');
+  box.id = 'voice-notice';
+  box.className = 'voice-notice';
+  box.setAttribute('role', 'status');
+  box.innerHTML = `<div><strong>صدای آلمانی روی این دستگاه نصب نیست</strong>، برای همین تلفظ ممکن است با لهجه‌ی انگلیسی پخش شود. برای تلفظ درست، یک بار صدای آلمانی را نصب کن:<br><span dir="auto">${steps}</span></div>
+    <button type="button" class="btn btn-white" aria-label="بستن">باشه ✕</button>`;
+  box.querySelector('button').onclick = () => {
+    try { localStorage.setItem('deweg:voiceNoticeDismissed', '1'); } catch (e) {}
+    box.remove();
+  };
+  document.body.appendChild(box);
+}
+
 function speakGerman(text) {
   if (!('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.cancel();
-    const clean = text.replace(/\(.*?\)/g, '').trim();
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) synth.cancel();
+    if (synth.paused) synth.resume();
+    const clean = String(text || '').replace(/\(.*?\)/g, '').trim();
+    if (!clean) return;
+    const voice = germanVoice || pickGermanVoice();
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'de-DE';
-    utter.rate = 0.92;
-    window.speechSynthesis.speak(utter);
+    if (voice) utter.voice = voice;
+    utter.rate = 0.9;
+    synth.speak(utter);  // called synchronously inside the click handler (needed on iOS)
+    if (!voice) {
+      // Voices may still be loading; decide after a moment.
+      setTimeout(() => { if (!pickGermanVoice() && voicesChecked) showVoiceNotice(); }, 1200);
+    }
   } catch (e) {
     // Speech API unavailable
   }
