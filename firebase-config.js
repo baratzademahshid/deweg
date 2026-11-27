@@ -1,14 +1,12 @@
 // ===================================================================
-//  تنظیمات Firebase — فقط همین یک فایل را پر کنید.
-//  Firebase console → Project settings → General → Your apps → Web app → SDK setup and configuration → Config
-//  مقدارهای زیر را با مقدارهای پروژه‌ی خودتان جایگزین کنید.
+//  تنظیمات Firebase پروژه‌ی «A1 Deutsch Flashcards»
 //  (این مقدارها محرمانه نیستند؛ امنیت داده با firestore.rules تأمین می‌شود.)
 // ===================================================================
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCh56W_onLdjxsMDy4GtKaISaE4E9-PdCU",
+  authDomain: "a1-deutsch-flashcards-1c1a5.firebaseapp.com",
+  projectId: "a1-deutsch-flashcards-1c1a5",
+  storageBucket: "a1-deutsch-flashcards-1c1a5.firebasestorage.app",
+  messagingSenderId: "490326741785",
+  appId: "1:490326741785:web:fd57c999bdb7e8f49d6b88"
 };
