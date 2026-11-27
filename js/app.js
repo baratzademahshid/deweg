@@ -948,4 +948,15 @@ function replaceAppState(saved) {
 }
 function getAppState() { return store; }
 
+// Every launch or resume starts on the home section picker: after the app was in the background
+// for a while, or when iOS restores the page from its back/forward cache.
+let hiddenAt = 0;
+const RESUME_TO_HOME_MS = 5 * 60 * 1000;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > RESUME_TO_HOME_MS && currentView !== 'picker' && document.getElementById('view-picker')) goPicker();
+  hiddenAt = 0;
+});
+window.addEventListener('pageshow', (e) => { if (e.persisted && currentView !== 'picker') goPicker(); });
+
 window.A1App = { startApp, replaceAppState, getAppState, normalizeState: normalizeStore, hasProgress, toCloud, SECTIONS };

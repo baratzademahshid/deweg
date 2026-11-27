@@ -64,6 +64,71 @@ function isPlaceholderConfig(cfg) {
   });
 }
 
+// ---------------- In-app browsers (X/Twitter, Instagram, Telegram, …) ----------------
+// Google blocks sign-in inside app webviews, and Firebase's redirect flow loses its state there
+// ("missing initial state"). Detect them and ask the user to open the page in Safari/Chrome.
+const APP_URL = 'https://baratzademahshid.github.io/deweg/';
+function detectInApp() {
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  const standalone = navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const apps = [
+    [/Twitter/i, 'توییتر (X)'], [/Instagram/i, 'اینستاگرام'], [/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i, 'فیسبوک'],
+    [/Telegram/i, 'تلگرام'], [/LinkedInApp/i, 'لینکدین'], [/\bLine\//i, 'Line'], [/Snapchat/i, 'اسنپ‌چت'],
+    [/musical_ly|Bytedance|TikTok|BytedanceWebview/i, 'تیک‌تاک'], [/WhatsApp/i, 'واتس‌اپ']
+  ];
+  for (const [re, name] of apps) if (re.test(ua)) return { name, isIOS, isAndroid };
+  if (isAndroid && /; wv\)/.test(ua)) return { name: null, isIOS, isAndroid };
+  if (isIOS && !standalone && !/Safari\//i.test(ua)) return { name: null, isIOS, isAndroid };
+  return null;
+}
+const inApp = detectInApp();
+
+function copyAppLink(btn) {
+  const done = () => { btn.textContent = '✓ لینک کپی شد'; setTimeout(() => { btn.textContent = '📋 کپی لینک'; }, 2500); };
+  const fallback = () => {
+    const input = $('inapp-link');
+    input.focus(); input.select(); input.setSelectionRange(0, input.value.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
+    if (ok) done(); else btn.textContent = 'لینک را انتخاب کردم؛ نگه دار و Copy را بزن';
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(APP_URL).then(done, fallback);
+  else fallback();
+}
+
+function showInAppNotice(info) {
+  info = info || inApp || { name: null, isIOS: /iPhone|iPad|iPod/i.test(navigator.userAgent), isAndroid: /Android/i.test(navigator.userAgent) };
+  let box = $('inapp-notice');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'inapp-notice';
+    box.className = 'inapp-notice';
+    box.setAttribute('role', 'alert');
+    loginBtn.parentNode.insertBefore(box, loginBtn);
+  }
+  const where = info.name ? `مرورگر داخل ${info.name}` : 'مرورگر داخل این برنامه';
+  const iosSteps = 'آیفون: دکمه‌ی <b>⋯</b> یا آیکون اشتراک‌گذاری (مربع با فلش) را بزن و <b dir="ltr">Open in Safari</b> یا «باز کردن در مرورگر» را انتخاب کن.';
+  const androidSteps = 'اندروید: دکمه‌ی <b>⋮</b> را بزن و <b dir="ltr">Open in Chrome</b> یا «باز کردن در مرورگر» را انتخاب کن.';
+  const steps = info.isIOS ? [iosSteps] : info.isAndroid ? [androidSteps] : [iosSteps, androidSteps];
+  box.innerHTML = `
+    <p class="inapp-title">برای ورود با گوگل، این صفحه را در Safari یا Chrome باز کن.</p>
+    <p class="inapp-text">${where} اجازه‌ی ورود با گوگل نمی‌دهد.</p>
+    <ol class="inapp-steps">${steps.map((x) => `<li>${x}</li>`).join('')}<li>یا لینک را کپی کن و در Safari یا Chrome باز کن.</li></ol>
+    <div class="inapp-link-row">
+      <input id="inapp-link" class="inapp-link" dir="ltr" readonly value="${APP_URL}" aria-label="لینک DEweg">
+      <button type="button" id="inapp-copy" class="btn btn-primary">📋 کپی لینک</button>
+    </div>
+    ${info.isAndroid ? `<a class="btn btn-white inapp-chrome" href="intent://${APP_URL.replace(/^https:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(APP_URL)};end">باز کردن در Chrome</a>` : ''}`;
+  $('inapp-copy').onclick = () => copyAppLink($('inapp-copy'));
+  $('inapp-link').onclick = (e) => e.target.select();
+  loginBtn.classList.add('btn-google-secondary');
+  const label = loginBtn.querySelector('span');
+  if (label) label.textContent = 'باز هم در همین‌جا امتحان کن';
+}
+
 // ---------------- Local-only dev mode (?local=1) ----------------
 function startLocalMode() {
   const banner = document.createElement('div');
@@ -135,18 +200,28 @@ async function startFirebaseMode() {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
-  // Popup first (works on desktop and modern mobile browsers); fall back to redirect when popups are blocked.
+  // Popup first (desktop, iPhone Safari, Android Chrome). Redirect only as a fallback when popups are
+  // blocked, and never inside in-app browsers (redirect state gets lost there).
+  const NOTICE_CODES = ['auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported',
+    'auth/missing-initial-state', 'auth/internal-error', 'auth/network-request-failed'];
   loginBtn.onclick = async () => {
     loginBtn.disabled = true;
     setStatus('در حال ورود…');
     try {
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, provider); // must be the first await so the popup counts as a user tap
     } catch (e) {
-      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) {
+      const code = (e && e.code) || '';
+      if (inApp && code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setStatus('');
+        showInAppNotice();
+      } else if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
         setStatus('در حال انتقال به صفحه‌ی ورود گوگل…');
         try { await signInWithRedirect(auth, provider); return; } catch (e2) { setStatus(authErrorText(e2), true); }
-      } else if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) {
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setStatus('');
+      } else if (NOTICE_CODES.includes(code) && code !== 'auth/network-request-failed' && code !== 'auth/internal-error') {
+        setStatus('');
+        showInAppNotice();
       } else {
         console.error(e);
         setStatus(authErrorText(e), true);
@@ -155,7 +230,17 @@ async function startFirebaseMode() {
     }
   };
 
-  getRedirectResult(auth).catch((e) => { console.error(e); setStatus(authErrorText(e), true); });
+  getRedirectResult(auth).catch((e) => {
+    console.warn('Redirect sign-in failed', e);
+    const code = (e && e.code) || '';
+    if (inApp || ['auth/missing-initial-state', 'auth/web-storage-unsupported', 'auth/operation-not-supported-in-this-environment'].includes(code)
+        || /initial state|sessionStorage/i.test((e && e.message) || '')) {
+      setStatus('');
+      showInAppNotice();
+    } else {
+      setStatus(authErrorText(e), true);
+    }
+  });
 
   // ---- progress sync ----
   let current = null; // { uid, ref, unsub, timer, pending }
@@ -264,6 +349,7 @@ const params = new URLSearchParams(location.search);
 if (params.get('local') === '1') {
   startLocalMode();
 } else {
+  if (inApp) showInAppNotice(inApp);
   startFirebaseMode().catch((e) => {
     console.error(e);
     setStatus('خطای غیرمنتظره در راه‌اندازی. صفحه را دوباره باز کن.', true);

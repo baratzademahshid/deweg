@@ -17,8 +17,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -197,13 +197,28 @@
   </main>
   </div>
 
-  <script src="js/words.js?v=5"></script>
-  <script src="js/words-b2.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
-  <script type="module" src="js/firebase-app.js?v=5"></script>
+  <script src="js/words.js?v=6"></script>
+  <script src="js/words-b2.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script type="module" src="js/firebase-app.js?v=6"></script>
   <script>
+    // Service worker: check for a new version on every open/resume and reload once when it takes over,
+    // so phones and home-screen apps never keep running an old build.
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+      let reloading = false;
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloading) return;
+        reloading = true;
+        location.reload();
+      });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          const check = () => reg.update().catch(() => {});
+          check();
+          document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+        }).catch(() => {});
+      });
     }
   </script>
 </body>

@@ -1071,3 +1071,15 @@ header { position: static !important; }
 @media (max-width: 640px) { .seg-switch { width: 100%; justify-content: space-between; } .seg-btn { flex: 1; } }
 .seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
 .seg-sub { font-weight: 600; opacity: 0.9; }
+/* v6: in-app browser notice on the login screen */
+.inapp-notice { font-family: 'Markazi Text', 'Vazirmatn', sans-serif; direction: rtl; text-align: right; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 16px; padding: 0.9rem 1rem; margin: 0.25rem 0 0.75rem; line-height: 1.7; }
+.inapp-title { margin: 0 0 0.2rem; font-size: 1.35rem; font-weight: 700; color: #9a3412; }
+.inapp-text { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.inapp-steps { margin: 0 0 0.6rem; padding-inline-start: 1.2rem; font-size: 1.12rem; }
+.inapp-steps li { margin-bottom: 0.2rem; }
+.inapp-link-row { display: flex; gap: 0.5rem; align-items: stretch; }
+.inapp-link { flex: 1 1 auto; min-width: 0; font-family: 'Vazirmatn', sans-serif; font-size: 0.85rem; padding: 0.5rem 0.6rem; border: 1px solid #fdba74; border-radius: 10px; background: #fff; color: var(--on-surface); }
+.inapp-notice .btn { font-family: 'Vazirmatn', sans-serif; white-space: nowrap; }
+.inapp-chrome { display: flex; justify-content: center; margin-top: 0.5rem; text-decoration: none; }
+.btn-google.btn-google-secondary { background: transparent; box-shadow: none; border: 1px dashed var(--outline); color: var(--on-surface-variant); font-size: 0.85rem; min-height: 38px; }
+.inapp-notice { box-sizing: border-box; width: 100%; max-width: 100%; }
