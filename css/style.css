@@ -1073,7 +1073,7 @@ header { position: static !important; }
 .seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
 .seg-sub { font-weight: 600; opacity: 0.9; }
 /* v6: in-app browser notice on the login screen */
-.inapp-notice { font-family: 'Markazi Text', 'Vazirmatn', sans-serif; direction: rtl; text-align: right; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 16px; padding: 0.9rem 1rem; margin: 0.25rem 0 0.75rem; line-height: 1.7; }
+.inapp-notice { font-family: var(--font-body); direction: rtl; text-align: right; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 16px; padding: 0.9rem 1rem; margin: 0.25rem 0 0.75rem; line-height: 1.7; }
 .inapp-title { margin: 0 0 0.2rem; font-size: 1.35rem; font-weight: 700; color: #9a3412; }
 .inapp-text { margin: 0 0 0.4rem; font-size: 1.15rem; }
 .inapp-steps { margin: 0 0 0.6rem; padding-inline-start: 1.2rem; font-size: 1.12rem; }
