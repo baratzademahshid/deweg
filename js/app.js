@@ -1,7 +1,9 @@
-// DEweg app logic: two sections (A1 + B2), shared spaced-repetition engine.
-// Data: THEMES + RAW_WORDS (js/words.js, A1) and B2_LEKTIONEN + B2_ROWS (js/words-b2.js).
-// Progress is one object { v:2, lastSection, a1:{...}, b2:{...} } saved by js/firebase-app.js
-// to Firestore users/{uid}. Word IDs are stable: A1 = line number in RAW_WORDS, B2 = b2-L<n>-<pos>.
+// DEweg app logic: three sections (A1, A2, B2), shared spaced-repetition engine.
+// Data: THEMES + RAW_WORDS (js/words.js, A1), A2_THEMES + A2_ROWS (js/words-a2.js) and
+// B2_LEKTIONEN + B2_ROWS (js/words-b2.js).
+// Progress is one object { v:2, lastSection, a1:{...}, a2:{...}, b2:{...} } saved by js/firebase-app.js
+// to Firestore users/{uid}. Word IDs are stable: A1 = line number in RAW_WORDS, A2 = a2-<pos 4 digits>,
+// B2 = b2-L<n>-<pos>.
 
 // ---------------- Data ----------------
 const A1_WORDS = RAW_WORDS.trim().split('\n').map((line, idx) => {
@@ -32,6 +34,13 @@ const B2_WORDS = (() => {
   });
 })();
 
+const A2_WORDS = A2_ROWS.map((r, i) => ({
+  id: `a2-${String(i + 1).padStart(4, '0')}`, sec: 'a2', group: r[0], theme: r[1],
+  meta: `${r[0]} ${(A2_THEMES.find(t => t.key === r[0]) || {}).de || ''} · ${r[1]}`,
+  word: r[2], meaning: r[3], extraLabel: 'Plural', extra: r[4], syn: '',
+  beispiel: r[5], tarjomeh: r[6]
+}));
+
 const SECTIONS = {
   a1: {
     key: 'a1', label: 'A1', title: 'واژه‌آموز آلمانی A1',
@@ -41,6 +50,15 @@ const SECTIONS = {
     groupsTitle: `${toPersianDigits(THEMES.length)} تم واژگان سطح A1`,
     searchPh: 'مثلاً: Bahnhof یا ایستگاه...',
     groups: THEMES.map(t => ({ key: t.num, tag: `تم ${t.num}`, emoji: t.emoji, de: t.id, fa: t.fa, themes: null }))
+  },
+  a2: {
+    key: 'a2', label: 'A2', title: 'واژه‌آموز آلمانی A2',
+    tagline: 'واژه‌های سطح A2 از فهرست گوته (Goethe)، موضوع‌به‌موضوع، برای ادامه‌ی A1',
+    source: 'بر پایه فهرست واژگان Goethe-Zertifikat A2',
+    emoji: '🌿', words: A2_WORDS, groupNoun: 'تم', subNoun: 'بخش',
+    groupsTitle: `${toPersianDigits(A2_THEMES.length)} تم واژگان سطح A2`,
+    searchPh: 'مثلاً: Ausflug یا گردش...',
+    groups: A2_THEMES.map(t => ({ key: t.key, tag: `تم ${t.key}`, emoji: t.emoji, de: t.de, fa: t.fa, themes: t.themes }))
   },
   b2: {
     key: 'b2', label: 'B2', title: 'واژه‌آموز آلمانی B2',
@@ -52,9 +70,9 @@ const SECTIONS = {
     groups: B2_LEKTIONEN.map(l => ({ key: String(l.n), tag: `Lektion ${l.n}`, emoji: l.emoji, de: l.de, fa: l.fa, themes: l.themes }))
   }
 };
-const SECTION_KEYS = ['a1', 'b2'];
+const SECTION_KEYS = ['a1', 'a2', 'b2'];
 const WORD_INDEX = new Map();
-[...A1_WORDS, ...B2_WORDS].forEach(w => WORD_INDEX.set(w.id, w));
+[...A1_WORDS, ...A2_WORDS, ...B2_WORDS].forEach(w => WORD_INDEX.set(w.id, w));
 
 // Spaced repetition: a wrong answer puts the word back into today's review; each correct
 // review moves it to the next interval (1, 3, 7, 14 days). After the 14-day step it graduates.
@@ -174,7 +192,7 @@ function speakGerman(text) {
 
 // ---------------- Progress state ----------------
 function emptySection() { return { cards: {}, streak: 0, best: 0, lastDate: null, days: {} }; }
-let store = { v: 2, lastSection: null, a1: emptySection(), b2: emptySection() };
+let store = { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b2: emptySection() };
 
 let currentSection = 'a1';
 let currentView = 'picker';
@@ -239,15 +257,20 @@ function migrateLegacyA1(saved) {
 
 function normalizeStore(saved) {
   if (!saved || typeof saved !== 'object') return null;
-  const isV2 = saved.v === 2 || (saved.a1 && typeof saved.a1 === 'object') || (saved.b2 && typeof saved.b2 === 'object');
-  const st = { v: 2, lastSection: SECTION_KEYS.includes(saved.lastSection) ? saved.lastSection : null, a1: emptySection(), b2: emptySection() };
+  const isV2 = saved.v === 2 || (saved.a1 && typeof saved.a1 === 'object') || (saved.b2 && typeof saved.b2 === 'object') || (saved.a2 && typeof saved.a2 === 'object');
+  const st = { v: 2, lastSection: SECTION_KEYS.includes(saved.lastSection) ? saved.lastSection : null, a1: emptySection(), a2: emptySection(), b2: emptySection() };
   if (isV2) {
     st.a1 = normalizeSection(saved.a1);
+    st.a2 = normalizeSection(saved.a2);
     st.b2 = normalizeSection(saved.b2);
   } else if (saved.knownIds || saved.srs || saved.streak) {
     st.a1 = migrateLegacyA1(saved);
   }
   return st;
+}
+
+function sectionHasData(x) {
+  return !!(x && ((x.cards && Object.keys(x.cards).length) || x.streak || x.best || (x.days && Object.keys(x.days).length)));
 }
 
 function hasProgress(saved) {
@@ -259,7 +282,7 @@ function hasProgress(saved) {
 // Plain JSON for Firestore. The legacy A1 fields are written too so an old cached copy of the app
 // (before this update) still shows the right A1 progress until it refreshes.
 function toCloud(st) {
-  const s = normalizeStore(st) || { v: 2, lastSection: null, a1: emptySection(), b2: emptySection() };
+  const s = normalizeStore(st) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b2: emptySection() };
   const knownIds = [];
   const srs = {};
   Object.keys(s.a1.cards).forEach(id => {
@@ -267,10 +290,13 @@ function toCloud(st) {
     if (c.m) knownIds.push(Number(id));
     else srs[id] = { step: Math.max(0, Math.min(3, c.s - 1)), due: c.due || getTodayStr() };
   });
-  return JSON.parse(JSON.stringify({
+  const out = {
     v: 2, lastSection: s.lastSection, a1: s.a1, b2: s.b2,
     knownIds, srs, streak: s.a1.streak, lastPracticeDate: s.a1.lastDate
-  }));
+  };
+  // A2 is only written once it has progress, so the field never appears empty in Firestore.
+  if (sectionHasData(s.a2)) out.a2 = s.a2;
+  return JSON.parse(JSON.stringify(out));
 }
 
 function saveProgress() {
@@ -402,7 +428,7 @@ function updateHeader() {
   setText('header-review-badge', toPersianDigits(due));
   const rb = document.getElementById('header-review-btn');
   if (rb) rb.classList.toggle('hidden', onPicker);
-  setText('brand-subtitle', onPicker ? 'واژه‌آموز آلمانی برای فارسی‌زبان‌ها · A1 و B2' : `${S().title} · ${S().source}`);
+  setText('brand-subtitle', onPicker ? 'واژه‌آموز آلمانی برای فارسی‌زبان‌ها · A1، A2 و B2' : `${S().title} · ${S().source}`);
 }
 
 function goPicker() {
@@ -487,7 +513,7 @@ function renderHome() {
   if (si) si.placeholder = cfg.searchPh;
   setText('search-label', currentSection === 'b2'
     ? 'جست‌وجو در همه‌ی واژه‌های B2 (آلمانی، هم‌معنی یا فارسی)'
-    : 'جست‌وجو در همه‌ی واژه‌های A1 (آلمانی یا فارسی)');
+    : `جست‌وجو در همه‌ی واژه‌های ${cfg.label} (آلمانی یا فارسی)`);
   renderGroupsGrid();
   updateHeader();
 }
@@ -499,7 +525,7 @@ function renderGroupsGrid() {
   grid.innerHTML = cfg.groups.map(g => {
     const gw = cfg.words.filter(w => w.group === g.key);
     const st = sectionStats(currentSection, gw);
-    const themesNote = g.themes ? ` · ${toPersianDigits(g.themes.length)} تم` : '';
+    const themesNote = g.themes ? ` · ${toPersianDigits(g.themes.length)} ${cfg.subNoun || 'تم'}` : '';
     return `
       <button type="button" class="theme-card" onclick="openGroup('${g.key}')">
         <div class="theme-card-top">
@@ -531,7 +557,7 @@ function openGroup(key) {
   currentGroup = key;
   currentThemeFilter = 'all';
   setText('group-view-emoji', g.emoji);
-  setText('group-view-title', currentSection === 'b2' ? `${g.tag} – ${g.de}` : g.de);
+  setText('group-view-title', currentSection === 'b2' ? `${g.tag} – ${g.de}` : (currentSection === 'a2' ? `${g.key} ${g.de}` : g.de));
   const n = S().words.filter(w => w.group === key).length;
   setText('group-view-subtitle', `${g.fa} — ${toPersianDigits(n)} واژه`);
   renderThemeFilter();
@@ -548,7 +574,7 @@ function renderThemeFilter() {
   const fw = groupWords();
   const fst = sectionStats(currentSection, fw);
   if (prog) {
-    const label = currentThemeFilter === 'all' ? `پیشرفت این ${S().groupNoun}` : `پیشرفت تم ${currentThemeFilter}`;
+    const label = currentThemeFilter === 'all' ? `پیشرفت این ${S().groupNoun}` : `پیشرفت ${S().subNoun || 'تم'} ${currentThemeFilter}`;
     prog.innerHTML = `<div class="progress-meta"><span>${label}: ${toPersianDigits(fst.mastered)} از ${toPersianDigits(fst.total)} تسلط</span><span>${toPersianDigits(pct(fst.mastered, fst.total))}٪</span></div>${stackedBarHTML(fst)}${stackLegendHTML(fst)}`;
   }
   if (!box) return;
@@ -559,8 +585,9 @@ function renderThemeFilter() {
       <span class="theme-chip-label" dir="ltr">${escapeHtml(label)}</span>
       <span class="theme-chip-count">${toPersianDigits(count)} واژه · ${toPersianDigits(pct(st.mastered, st.total))}٪</span>
     </button>`;
-  box.innerHTML = `<div class="theme-filter-title">تم‌های این درس:</div><div class="theme-chips">
-    ${chip('all', 'همه‌ی تم‌ها', all.length, ast)}
+  const subN = S().subNoun || 'تم';
+  box.innerHTML = `<div class="theme-filter-title">${subN}‌های این ${S().groupNoun}:</div><div class="theme-chips">
+    ${chip('all', `همه‌ی ${subN}‌ها`, all.length, ast)}
     ${g.themes.map(t => chip(t.key, `${t.key} ${t.title}`, all.filter(w => w.theme === t.key).length, sectionStats(currentSection, all.filter(w => w.theme === t.key)))).join('')}
   </div>`;
 }
@@ -928,7 +955,7 @@ function nextQuizQuestion() {
 
 // ---------------- Entry points (used by js/firebase-app.js) ----------------
 function startApp(saved) {
-  store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), b2: emptySection() };
+  store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b2: emptySection() };
   fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
   quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };
   clearSearch();

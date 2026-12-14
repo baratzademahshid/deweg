@@ -1,4 +1,4 @@
-// Firebase sign-in + cloud-synced progress for DEweg (A1 + B2 sections in one users/{uid} doc).
+// Firebase sign-in + cloud-synced progress for DEweg (A1 + A2 + B2 sections in one users/{uid} doc).
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
@@ -55,6 +55,18 @@ function keepLocalB2(remote, cached) {
   const c = cached && cached.state;
   if (!c || !c.b2 || !hasProgress({ v: 2, b2: c.b2 })) return remote;
   return { ...window.A1App.toCloud(remote), b2: c.b2 };
+}
+// A2 protection: a copy of the app from before A2 (v6 and older) knows nothing about the a2 field.
+// If such a copy ever saved the cloud doc without a2, take the A2 progress from the other source
+// (this device's cache, or the cloud) instead of losing it. Returns true when a2 was filled in.
+function hasA2(st) {
+  const a = st && st.a2;
+  return !!(a && typeof a === 'object' && ((a.cards && Object.keys(a.cards).length) || a.streak || a.best || (a.days && Object.keys(a.days).length)));
+}
+function fillA2(target, source) {
+  if (!target || hasA2(target) || !hasA2(source)) return false;
+  target.a2 = source.a2;
+  return true;
 }
 function isPlaceholderConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return true;
@@ -251,7 +263,10 @@ async function startFirebaseMode() {
     const { ref, pending } = current;
     current.pending = null;
     try {
-      await setDoc(ref, { ...pending.state, clientUpdatedAt: pending.updatedAt, updatedAt: serverTimestamp(), schema: 2 });
+      const data = { ...pending.state, clientUpdatedAt: pending.updatedAt, updatedAt: serverTimestamp(), schema: 2 };
+      // mergeFields: replace exactly the fields we send and leave any other field (e.g. a2 when this
+      // device has no A2 progress yet) untouched in the cloud doc.
+      await setDoc(ref, data, { mergeFields: Object.keys(data) });
     } catch (e) {
       console.warn('Cloud save failed (kept in local cache)', e);
     }
@@ -295,11 +310,15 @@ async function startFirebaseMode() {
     if (remote) {
       const remoteAt = remote.clientUpdatedAt || 0;
       if (cached && cached.updatedAt > remoteAt) {
-        state = cached.state;                       // newer offline changes on this device
+        state = { ...cached.state };                // newer offline changes on this device
+        fillA2(state, remote);                      // cache written by an old app copy has no a2
         current.pending = { state: cleanState(state), updatedAt: cached.updatedAt };
       } else {
-        state = remote;
-        writeLocal(userKey(user.uid), cleanState(remote), remoteAt);
+        state = { ...remote };
+        if (fillA2(state, cached && cached.state)) {
+          current.pending = { state: cleanState(state), updatedAt: Date.now() }; // restore a2 in the cloud
+        }
+        writeLocal(userKey(user.uid), cleanState(state), current.pending ? current.pending.updatedAt : remoteAt);
       }
     } else if (remoteOk) {
       // Nothing in Firestore yet: migrate this device's data (user cache, then pre-login/local-mode data).
@@ -316,11 +335,13 @@ async function startFirebaseMode() {
     // Live updates from other devices.
     current.unsub = onSnapshot(ref, (snap) => {
       if (!current || snap.metadata.hasPendingWrites || !snap.exists()) return;
-      const data = snap.data();
+      const data = { ...snap.data() };
       const local = readLocal(userKey(current.uid));
       if ((data.clientUpdatedAt || 0) > ((local && local.updatedAt) || 0) && !current.pending) {
+        const restored = fillA2(data, local && local.state);
         writeLocal(userKey(current.uid), cleanState(data), data.clientUpdatedAt);
         window.A1App.replaceAppState(data);
+        if (restored) window.persistAppState(window.A1App.getAppState()); // push the a2 back
       }
     }, (e) => console.warn('Live sync stopped', e));
 

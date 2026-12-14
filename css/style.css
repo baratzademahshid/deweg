@@ -998,6 +998,7 @@ header { position: static !important; }
 .seg-btn.active { background: var(--primary); color: var(--on-primary); }
 .level-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 40px; padding: 0 0.7rem; border-radius: 12px; font-weight: 800; font-size: 1.15rem; color: #fff; }
 .level-a1 { background: #2e6b46; }
+.level-a2 { background: #1f7a6d; }
 .level-b2 { background: var(--primary); }
 .picker-head { text-align: center; margin-bottom: var(--space-lg); }
 .picker-head .hero-note { margin-top: 0.25rem; }
