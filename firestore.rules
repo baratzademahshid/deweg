@@ -15,6 +15,45 @@ service cloud.firestore {
         allow read, write: if isOwner();
       }
     }
+    // ---- Tutoring / self-study consultation requests (home page form) ----
+    // A signed-in user may only CREATE a request for themselves; nobody can read, change or delete
+    // requests from the app (the owner reads them with admin access). At most one request per
+    // user per 24 hours: the request must be written in the same batch as requestLimits/{uid},
+    // whose `last` may only move forward once every 24 hours and whose `rid` names this request.
+    function strLen(v, lo, hi) { return v is string && v.size() >= lo && v.size() <= hi; }
+    match /requests/{rid} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'contact', 'type', 'level', 'goal',
+             'goalText', 'timeOfDay', 'days', 'notes', 'createdAt', 'status'])
+        && request.resource.data.keys().hasAll(['uid', 'email', 'name', 'contact', 'type', 'level', 'goal',
+             'goalText', 'timeOfDay', 'days', 'notes', 'createdAt', 'status'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && strLen(request.resource.data.name, 2, 80)
+        && strLen(request.resource.data.contact, 3, 80)
+        && request.resource.data.type in ['private', 'consult']
+        && request.resource.data.level in ['none', 'A1', 'A2', 'B1', 'B2', 'C1']
+        && request.resource.data.goal in ['exam', 'migration', 'work', 'study', 'interest', 'other']
+        && strLen(request.resource.data.goalText, 0, 500)
+        && request.resource.data.timeOfDay in ['morning', 'afternoon', 'evening']
+        && request.resource.data.days in ['weekdays', 'weekend', 'any']
+        && strLen(request.resource.data.notes, 0, 1000)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'new'
+        && getAfter(/databases/$(database)/documents/requestLimits/$(request.auth.uid)).data.rid == rid
+        && getAfter(/databases/$(database)/documents/requestLimits/$(request.auth.uid)).data.last == request.time;
+      allow read, update, delete: if false;
+    }
+    match /requestLimits/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['last', 'rid'])
+        && request.resource.data.last == request.time
+        && request.resource.data.rid is string
+        && (resource == null || request.time > resource.data.last + duration.value(24, 'h'))
+        && existsAfter(/databases/$(database)/documents/requests/$(request.resource.data.rid));
+      allow delete: if false;
+    }
     // Everything else is denied.
     match /{document=**} {
       allow read, write: if false;

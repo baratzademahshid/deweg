@@ -9,6 +9,8 @@ const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
 const LOCAL_KEY = 'a1vocab:local';           // ?local=1 mode / pre-login data
 const userKey = (uid) => `a1vocab:u:${uid}`; // per-user offline cache
 const SAVE_DEBOUNCE_MS = 1500;
+const REQUEST_GAP_MS = 24 * 3600 * 1000;       // one tutoring request per user per 24 h (also enforced in firestore.rules)
+const REQUEST_TIMEOUT_MS = 20000;
 
 const $ = (id) => document.getElementById(id);
 const loginScreen = $('login-screen');
@@ -149,6 +151,20 @@ function startLocalMode() {
   appRoot.prepend(banner);
   const saved = readLocal(LOCAL_KEY);
   window.persistAppState = (state) => writeLocal(LOCAL_KEY, cleanState(state), Date.now());
+  // Tutoring requests in test mode: kept in this browser only (nothing is sent).
+  window.DEwegRequests = {
+    defaultName: () => '',
+    submit: async (d) => {
+      const KEY = 'deweg:requests:local';
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { list = []; }
+      const last = list.length ? list[list.length - 1].createdAt : 0;
+      if (Date.now() - last < REQUEST_GAP_MS) return { ok: false, error: 'limit' };
+      list.push({ ...d, createdAt: Date.now(), status: 'new', local: true });
+      try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+      return { ok: true, local: true };
+    }
+  };
   window.A1App.startApp(saved ? saved.state : null);
   showApp();
 }
@@ -190,7 +206,7 @@ async function startFirebaseMode() {
   const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
           onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } = authMod;
   const { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
-          doc, getDoc, setDoc, onSnapshot, serverTimestamp } = fsMod;
+          doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection, writeBatch } = fsMod;
 
   let app, auth, db;
   try {
@@ -289,6 +305,47 @@ async function startFirebaseMode() {
     if (current && current.unsub) current.unsub();
     current = null;
     await signOut(auth).catch(() => {});
+  };
+
+  // ---- tutoring / consultation requests (form on the section picker) ----
+  // requests/{autoId} is created in one batch with requestLimits/{uid} {last, rid}; the rules allow
+  // that at most once per 24 h and let nobody read requests back from the app.
+  window.DEwegRequests = {
+    defaultName: () => (auth.currentUser && auth.currentUser.displayName) || '',
+    submit: async (d) => {
+      const user = auth.currentUser;
+      if (!user) return { ok: false, error: 'auth' };
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, error: 'network' };
+      const limRef = doc(db, 'requestLimits', user.uid);
+      try {
+        const lim = await getDoc(limRef);
+        const last = lim.exists() && lim.data().last;
+        if (last && last.toMillis && Date.now() - last.toMillis() < REQUEST_GAP_MS) return { ok: false, error: 'limit' };
+      } catch (e) { console.warn('Could not read request limit', e); }
+      const reqRef = doc(collection(db, 'requests'));
+      const batch = writeBatch(db);
+      batch.set(limRef, { last: serverTimestamp(), rid: reqRef.id });
+      batch.set(reqRef, {
+        uid: user.uid, email: user.email || '',
+        name: d.name, contact: d.contact, type: d.type, level: d.level, goal: d.goal, goalText: d.goalText || '',
+        timeOfDay: d.timeOfDay, days: d.days, notes: d.notes || '',
+        createdAt: serverTimestamp(), status: 'new'
+      });
+      let timer;
+      try {
+        await Promise.race([batch.commit(), new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), REQUEST_TIMEOUT_MS); })]);
+        return { ok: true, id: reqRef.id };
+      } catch (e) {
+        console.warn('Request save failed', e);
+        const code = (e && e.code) || '';
+        if (code === 'permission-denied') {
+          try { const lim = await getDoc(limRef); if (lim.exists() && lim.data().rid !== reqRef.id) return { ok: false, error: 'limit' }; } catch (e2) { /* ignore */ }
+          return { ok: false, error: 'invalid' };
+        }
+        if (code === 'timeout' || code === 'unavailable' || code === 'deadline-exceeded') return { ok: false, error: 'network' };
+        return { ok: false, error: 'unknown' };
+      } finally { clearTimeout(timer); }
+    }
   };
 
   async function onSignedIn(user) {
