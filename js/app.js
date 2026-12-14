@@ -62,10 +62,10 @@ const SECTIONS = {
   },
   b2: {
     key: 'b2', label: 'B2', title: 'واژه‌آموز آلمانی B2',
-    tagline: 'واژه‌های کتاب Sicher B2.1 به ترتیب خط‌به‌خط کتاب، با مثال‌های همان کتاب',
-    source: 'بر پایه فهرست واژگان Sicher B2.1 — Lektion 1 تا 6',
+    tagline: 'واژه‌های کتاب‌های Sicher B2.1 و B2.2 به ترتیب خط‌به‌خط کتاب، با مثال‌های همان کتاب',
+    source: 'بر پایه فهرست واژگان Sicher B2.1 و B2.2 — Lektion 1 تا 12',
     emoji: '📘', words: B2_WORDS, groupNoun: 'درس',
-    groupsTitle: `${toPersianDigits(B2_LEKTIONEN.length)} درس واژگان سطح B2 (Sicher B2.1)`,
+    groupsTitle: `${toPersianDigits(B2_LEKTIONEN.length)} درس واژگان سطح B2 (Sicher B2.1 و B2.2)`,
     searchPh: 'مثلاً: Herkunft یا خاستگاه...',
     groups: B2_LEKTIONEN.map(l => ({ key: String(l.n), tag: `Lektion ${l.n}`, emoji: l.emoji, de: l.de, fa: l.fa, themes: l.themes }))
   }

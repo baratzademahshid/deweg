@@ -10,7 +10,7 @@
 | `manifest.webmanifest`, `sw.js`, `icons/` | نصب روی صفحه‌ی اصلی گوشی با اسم DEweg و کار آفلاین |
 | `css/style.css` | طراحی (همان طراحی اصلی + صفحه‌ی ورود) |
 | `js/words.js` | بخش A1: همه‌ی ۷۷۸ واژه (فهرست Goethe)، بدون تغییر |
-| `js/words-b2.js` | بخش B2: همه‌ی ۹۸۷ واژه‌ی Sicher B2.1 (Lektion 1 تا 6) |
+| `js/words-b2.js` | بخش B2: ۹۸۷ واژه‌ی Sicher B2.1 (Lektion 1 تا 6) + ۹۷۴ واژه‌ی Sicher B2.2 (Lektion 7 تا 12) |
 | `js/app.js` | منطق اپ: انتخاب بخش، فلش‌کارت، کوییز، مرور فاصله‌دار ۱/۳/۷/۱۴، استریک و پیشرفت جدا برای هر بخش |
 | `js/firebase-app.js` | ورود با گوگل و همگام‌سازی پیشرفت با Firestore |
 | `firebase-config.js` | **تنها فایلی که باید پر کنید** |
