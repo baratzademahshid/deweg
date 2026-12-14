@@ -84,7 +84,7 @@
       <div id="req-done" class="req-done hidden">
         <div class="req-done-emoji" aria-hidden="true">🌿</div>
         <p class="req-done-title">درخواستت ثبت شد!</p>
-        <p class="req-done-text">به‌زودی از همان راه ارتباطی که نوشتی باهات تماس می‌گیرم.</p>
+        <p class="req-done-text">به‌زودی از همان راه ارتباطی که نوشتی باهات تماس می‌گیریم.</p>
         <button type="button" class="btn btn-primary" id="req-done-close">باشه</button>
       </div>
     </div>`;
