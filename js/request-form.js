@@ -48,7 +48,7 @@
         <button type="button" class="btn btn-white req-close" id="req-close" aria-label="بستن">✕</button>
       </div>
       <form id="req-form" novalidate>
-        <p class="req-intro">فرم را پر کن تا خودم باهات تماس بگیرم. فیلدهای ستاره‌دار لازم‌اند.</p>
+        <p class="req-intro">فرم را پر کن تا باهات تماس بگیریم. فیلدهای ستاره‌دار لازم‌اند.</p>
         <div class="req-field">
           <label class="req-label" for="rf-name-in">نام و نام خانوادگی <span class="req-star" aria-hidden="true">*</span></label>
           <input id="rf-name-in" name="name" class="search-input" type="text" maxlength="${MAX.name}" autocomplete="name" required>
