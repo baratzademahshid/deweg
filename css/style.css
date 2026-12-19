@@ -999,6 +999,7 @@ header { position: static !important; }
 .level-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 40px; padding: 0 0.7rem; border-radius: 12px; font-weight: 800; font-size: 1.15rem; color: #fff; }
 .level-a1 { background: #2e6b46; }
 .level-a2 { background: #1f7a6d; }
+.level-b1 { background: #245f8c; }
 .level-b2 { background: var(--primary); }
 .picker-head { text-align: center; margin-bottom: var(--space-lg); }
 .picker-head .hero-note { margin-top: 0.25rem; }
@@ -1068,8 +1069,9 @@ header { position: static !important; }
 .seg-btn.active::before { content: '✓ '; }
 .last-chip { font-size: 0.75rem; font-weight: 700; color: var(--positive); background: var(--positive-bg); border-radius: 999px; padding: 0.15rem 0.6rem; margin-inline-start: auto; margin-inline-end: 0.5rem; }
 .section-card-btn { align-self: flex-start; margin-top: 0.3rem; pointer-events: none; }
-.picker-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-@media (max-width: 640px) { .seg-switch { width: 100%; justify-content: space-between; } .seg-btn { flex: 1; } }
+.picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 720px) { .picker-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .seg-switch { width: 100%; justify-content: space-between; } .seg-btn { flex: 1; padding: 0.3rem 0.45rem; font-size: 0.85rem; } .seg-label { display: none; } }
 .seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
 .seg-sub { font-weight: 600; opacity: 0.9; }
 /* v6: in-app browser notice on the login screen */

@@ -1,4 +1,4 @@
-// Firebase sign-in + cloud-synced progress for DEweg (A1 + A2 + B2 sections in one users/{uid} doc).
+// Firebase sign-in + cloud-synced progress for DEweg (A1 + A2 + B1 + B2 sections in one users/{uid} doc).
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
@@ -36,7 +36,7 @@ function readLocal(key) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.state) return parsed;            // { state, updatedAt }
-    if (parsed && (parsed.knownIds || parsed.srs || parsed.a1 || parsed.b2)) return { state: parsed, updatedAt: 0 };
+    if (parsed && (parsed.knownIds || parsed.srs || parsed.a1 || parsed.a2 || parsed.b1 || parsed.b2)) return { state: parsed, updatedAt: 0 };
   } catch (e) { /* ignore */ }
   return null;
 }
@@ -57,17 +57,19 @@ function keepLocalB2(remote, cached) {
   if (!c || !c.b2 || !hasProgress({ v: 2, b2: c.b2 })) return remote;
   return { ...window.A1App.toCloud(remote), b2: c.b2 };
 }
-// A2 protection: a copy of the app from before A2 (v6 and older) knows nothing about the a2 field.
-// If such a copy ever saved the cloud doc without a2, take the A2 progress from the other source
-// (this device's cache, or the cloud) instead of losing it. Returns true when a2 was filled in.
-function hasA2(st) {
-  const a = st && st.a2;
+// Section protection: older cached copies of the app know nothing about newer section fields (a2, b1).
+// If such a copy ever saved without a2 or b1, take that section's progress from the other source
+// (this device's cache, or the cloud) instead of losing it. Returns true when any section was filled in.
+function hasSec(st, k) {
+  const a = st && st[k];
   return !!(a && typeof a === 'object' && ((a.cards && Object.keys(a.cards).length) || a.streak || a.best || (a.days && Object.keys(a.days).length)));
 }
-function fillA2(target, source) {
-  if (!target || hasA2(target) || !hasA2(source)) return false;
-  target.a2 = source.a2;
-  return true;
+function fillNewSections(target, source) {
+  let changed = false;
+  for (const k of ['a2', 'b1']) {
+    if (target && !hasSec(target, k) && hasSec(source, k)) { target[k] = source[k]; changed = true; }
+  }
+  return changed;
 }
 function isPlaceholderConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return true;
@@ -353,12 +355,12 @@ async function startFirebaseMode() {
       const remoteAt = remote.clientUpdatedAt || 0;
       if (cached && cached.updatedAt > remoteAt) {
         state = { ...cached.state };                // newer offline changes on this device
-        fillA2(state, remote);                      // cache written by an old app copy has no a2
+        fillNewSections(state, remote);             // cache written by an old app copy may miss a2/b1
         current.pending = { state: cleanState(state), updatedAt: cached.updatedAt };
       } else {
         state = { ...remote };
-        if (fillA2(state, cached && cached.state)) {
-          current.pending = { state: cleanState(state), updatedAt: Date.now() }; // restore a2 in the cloud
+        if (fillNewSections(state, cached && cached.state)) {
+          current.pending = { state: cleanState(state), updatedAt: Date.now() }; // restore a2/b1 in the cloud
         }
         writeLocal(userKey(user.uid), cleanState(state), current.pending ? current.pending.updatedAt : remoteAt);
       }
@@ -380,10 +382,10 @@ async function startFirebaseMode() {
       const data = { ...snap.data() };
       const local = readLocal(userKey(current.uid));
       if ((data.clientUpdatedAt || 0) > ((local && local.updatedAt) || 0) && !current.pending) {
-        const restored = fillA2(data, local && local.state);
+        const restored = fillNewSections(data, local && local.state);
         writeLocal(userKey(current.uid), cleanState(data), data.clientUpdatedAt);
         window.A1App.replaceAppState(data);
-        if (restored) window.persistAppState(window.A1App.getAppState()); // push the a2 back
+        if (restored) window.persistAppState(window.A1App.getAppState()); // push a2/b1 back
       }
     }, (e) => console.warn('Live sync stopped', e));
 

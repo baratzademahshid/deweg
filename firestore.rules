@@ -6,10 +6,13 @@ service cloud.firestore {
     match /users/{uid} {
       function isOwner() { return request.auth != null && request.auth.uid == uid; }
       allow read, create, delete: if isOwner();
-      // A copy of the app from before the A2 section (v6 and older) overwrites the whole document
-      // and would drop the a2 field. Such a write is refused; the old copy keeps its progress in its
-      // local cache and syncs it after it updates. Writes from the current app keep a2.
-      allow update: if isOwner() && (!('a2' in resource.data) || ('a2' in request.resource.data));
+      // Older cached copies of the app may not know about newer section fields (a2, b1, b2)
+      // and would drop them on a whole-document write. Refuse any update that drops an existing
+      // section field; the old copy keeps its progress in local cache until it refreshes.
+      allow update: if isOwner()
+        && (!('a2' in resource.data) || ('a2' in request.resource.data))
+        && (!('b1' in resource.data) || ('b1' in request.resource.data))
+        && (!('b2' in resource.data) || ('b2' in request.resource.data));
       // Subcollections. ({sub}/ is needed: in rules v2 a bare {document=**} also matches users/{uid} itself.)
       match /{sub}/{document=**} {
         allow read, write: if isOwner();
