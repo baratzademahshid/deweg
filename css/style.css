@@ -1133,3 +1133,477 @@ body.req-open { overflow: hidden; }
   .req-head { top: calc(-1 * var(--space-md)); }
   .req-actions { bottom: calc(-1 * var(--space-md)); padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom)); }
 }
+
+/* ==================== GRAMMAR (Grammatik aktiv A1–B1) ==================== */
+.picker-group-head {
+  margin: var(--space-lg) 0 var(--space-md);
+}
+.picker-group-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+.grammar-picker-section {
+  margin-top: var(--space-xl);
+}
+.grammar-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+@media (max-width: 900px) {
+  .grammar-picker-grid { grid-template-columns: 1fr; gap: var(--space-md); }
+}
+
+.gr-level-summary .gr-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.grammar-chapter-card {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  gap: 0.35rem;
+}
+.grammar-chapter-card.gr-ch-done {
+  border-color: rgba(46, 110, 72, 0.38);
+  background: linear-gradient(180deg, #ffffff 0%, #f4fbf6 100%);
+}
+.gr-ch-num {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--primary-container, #e8eef6);
+  color: var(--primary);
+}
+.gr-ex-chip {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.gr-done-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #e4f5ea;
+  color: #1e6b3a;
+}
+.gr-sec-tag {
+  font-size: 0.78rem;
+  color: var(--on-surface-variant);
+  opacity: 0.85;
+  margin-bottom: 0.35rem;
+}
+
+.gr-ch-header {
+  gap: var(--space-md);
+}
+.gr-ch-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: 0.3rem;
+}
+.gr-ch-title-fa {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.gr-section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.gr-part-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+/* Lesson blocks */
+.gr-heading {
+  padding: 0.35rem 0.25rem 0;
+}
+.gr-heading-de {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--primary);
+  text-align: left;
+}
+.gr-heading-fa {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--on-surface-variant);
+  margin-top: 0.15rem;
+}
+.gr-rule {
+  border-right: 4px solid var(--primary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.gr-de {
+  font-size: 0.98rem;
+  line-height: 1.75;
+  color: #102a43;
+  text-align: left;
+  font-weight: 500;
+}
+.gr-fa {
+  font-size: 0.95rem;
+  line-height: 1.95;
+  color: var(--on-surface);
+}
+
+.gr-callout {
+  border-radius: var(--radius-lg, 16px);
+  padding: var(--space-md) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.gr-callout-head {
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.gr-tip {
+  background: #fffbeb;
+  border: 1px solid #f6d58e;
+  border-right: 4px solid #d97706;
+}
+.gr-tip .gr-callout-head { color: #92400e; }
+.gr-note {
+  background: #f0f7ff;
+  border: 1px solid #c5dcf6;
+  border-right: 4px solid #245f8c;
+}
+.gr-note .gr-callout-head { color: #173459; }
+.gr-note-points {
+  margin: 0.2rem 0 0;
+  padding-inline-start: 1.25rem;
+  line-height: 1.9;
+  font-size: 0.93rem;
+}
+.gr-note-points li { margin-bottom: 0.25rem; }
+
+.gr-examples-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--on-surface-variant);
+  margin-bottom: 0.4rem;
+}
+.gr-examples-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  text-align: left;
+  line-height: 1.8;
+  font-size: 0.96rem;
+}
+.gr-examples-list li { margin-bottom: 0.3rem; }
+.gr-ex-wrong, .gr-mark-wrong { color: #b91c1c; font-weight: 700; }
+.gr-ex-right, .gr-mark-right { color: #15803d; font-weight: 700; }
+
+/* Tables */
+.gr-table-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--primary);
+  margin-bottom: var(--space-sm);
+}
+.gr-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+  border: 1px solid var(--outline, #dce4ef);
+}
+.gr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  text-align: left;
+  min-width: 340px;
+}
+.gr-table th, .gr-table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #e6ecf4;
+  vertical-align: middle;
+  line-height: 1.65;
+}
+.gr-table thead th {
+  background: #f1f5fb;
+  color: var(--primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gr-table tbody tr:last-child td { border-bottom: none; }
+.gr-table tbody tr:nth-child(even) { background: #fafcff; }
+
+/* Figures / cropped textbook illustrations */
+.gr-figure {
+  margin: 0;
+  text-align: center;
+}
+.gr-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 10px;
+  border: 1px solid #e5ebf3;
+  background: #fff;
+}
+.gr-figure figcaption {
+  margin-top: 0.55rem;
+  font-size: 0.86rem;
+  color: var(--on-surface-variant);
+  line-height: 1.7;
+}
+.gr-ex-figure {
+  margin: var(--space-sm) 0 var(--space-md);
+}
+
+/* Interactive exercises */
+.gr-exercise {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.gr-exercise.gr-ex-completed {
+  border-color: rgba(46, 110, 72, 0.42);
+}
+.gr-ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.gr-ex-head-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.gr-ex-num {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.gr-ex-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--primary);
+}
+.gr-lvl-pill {
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: #e8eef6;
+  color: var(--primary);
+}
+.gr-inst-de {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.96rem;
+  color: #102a43;
+  text-align: left;
+  line-height: 1.65;
+}
+.gr-inst-fa {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--on-surface-variant);
+  line-height: 1.85;
+}
+.gr-ex-tip {
+  background: #fffbeb;
+  border: 1px solid #f6d58e;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.88rem;
+  color: #78350f;
+  text-align: left;
+  line-height: 1.6;
+}
+
+.gr-wordbank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: #f4f7fb;
+  border: 1px dashed #c6d4e6;
+}
+.gr-wb-chip {
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #d4dfed;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #173459;
+}
+.gr-wb-head {
+  background: #e8eef6;
+  border-color: #bfd0e6;
+}
+
+.gr-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.gr-item {
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  background: #f8fafd;
+  border: 1px solid #e6edf6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.gr-item-example {
+  background: #f2f7f4;
+  border-color: #cce5d5;
+}
+.gr-item-prompt {
+  font-size: 0.96rem;
+  line-height: 1.9;
+  color: #102a43;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.gr-item-id {
+  font-weight: 800;
+  color: var(--primary);
+}
+.gr-ex-badge {
+  display: inline-block;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #dff3e6;
+  color: #1e6b3a;
+  margin-inline-start: 0.3rem;
+}
+.gr-blank-example {
+  color: #1e6b3a;
+  font-weight: 700;
+}
+
+.gr-blank {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #102a43;
+  background: #fff;
+  border: 1.5px solid #9db4d0;
+  border-radius: 8px;
+  padding: 0.16rem 0.45rem;
+  margin: 0.1rem 0.15rem;
+  min-width: 72px;
+  max-width: 100%;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.gr-blank:focus, .gr-line-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(23, 52, 89, 0.14);
+}
+.gr-line-input {
+  width: 100%;
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: #102a43;
+  background: #fff;
+  border: 1.5px solid #c3d2e4;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.gr-check {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  vertical-align: middle;
+  cursor: pointer;
+  margin: 0 0.25rem;
+}
+
+.gr-ex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: 0.25rem;
+}
+.gr-ex-actions .btn {
+  font-size: 0.88rem;
+  padding: 0.5rem 0.85rem;
+}
+
+.gr-solutions {
+  margin-top: 0.35rem;
+  padding: var(--space-md);
+  border-radius: 12px;
+  background: #eefaf2;
+  border: 1px solid #a7dfbc;
+  border-right: 4px solid #1e7e46;
+}
+.gr-sol-head {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #166534;
+  margin-bottom: 0.45rem;
+}
+.gr-sol-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  text-align: left;
+  line-height: 1.8;
+  font-size: 0.93rem;
+  color: #14532d;
+}
+.gr-sol-list li { margin-bottom: 0.25rem; }
+
+.gr-ch-nav {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.gr-nav-btn {
+  flex: 1 1 220px;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .gr-callout { padding: var(--space-md); }
+  .gr-blank { font-size: 16px; }
+  .gr-ex-actions .btn { flex: 1 1 auto; justify-content: center; }
+}

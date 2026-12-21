@@ -36,7 +36,7 @@ function readLocal(key) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.state) return parsed;            // { state, updatedAt }
-    if (parsed && (parsed.knownIds || parsed.srs || parsed.a1 || parsed.a2 || parsed.b1 || parsed.b2)) return { state: parsed, updatedAt: 0 };
+    if (parsed && (parsed.knownIds || parsed.srs || parsed.a1 || parsed.a2 || parsed.b1 || parsed.b2 || parsed.grammar_a1 || parsed.grammar_a2 || parsed.grammar_b1)) return { state: parsed, updatedAt: 0 };
   } catch (e) { /* ignore */ }
   return null;
 }
@@ -62,11 +62,11 @@ function keepLocalB2(remote, cached) {
 // (this device's cache, or the cloud) instead of losing it. Returns true when any section was filled in.
 function hasSec(st, k) {
   const a = st && st[k];
-  return !!(a && typeof a === 'object' && ((a.cards && Object.keys(a.cards).length) || a.streak || a.best || (a.days && Object.keys(a.days).length)));
+  return !!(a && typeof a === 'object' && ((a.cards && Object.keys(a.cards).length) || (a.done && Object.keys(a.done).length) || a.streak || a.best || (a.days && Object.keys(a.days).length)));
 }
 function fillNewSections(target, source) {
   let changed = false;
-  for (const k of ['a2', 'b1']) {
+  for (const k of ['a2', 'b1', 'grammar_a1', 'grammar_a2', 'grammar_b1']) {
     if (target && !hasSec(target, k) && hasSec(source, k)) { target[k] = source[k]; changed = true; }
   }
   return changed;

@@ -208,7 +208,26 @@ function speakGerman(text) {
 
 // ---------------- Progress state ----------------
 function emptySection() { return { cards: {}, streak: 0, best: 0, lastDate: null, days: {} }; }
-let store = { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection() };
+const GRAMMAR_STORE_KEYS = ['grammar_a1', 'grammar_a2', 'grammar_b1'];
+function emptyGrammarSection() { return { done: {}, streak: 0, best: 0, lastDate: null, days: {} }; }
+function normalizeGrammarSection(s) {
+  const out = emptyGrammarSection();
+  if (!s || typeof s !== 'object') return out;
+  if (s.done && typeof s.done === 'object') {
+    Object.keys(s.done).forEach(id => { if (s.done[id]) out.done[id] = typeof s.done[id] === 'string' ? s.done[id] : 1; });
+  }
+  out.streak = Number.isFinite(s.streak) ? s.streak : 0;
+  out.best = Math.max(Number.isFinite(s.best) ? s.best : 0, out.streak);
+  out.lastDate = typeof s.lastDate === 'string' ? s.lastDate : null;
+  if (s.days && typeof s.days === 'object') {
+    Object.keys(s.days).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && Number(s.days[d]) > 0) out.days[d] = Number(s.days[d]); });
+  }
+  return out;
+}
+function grammarHasData(x) {
+  return !!(x && ((x.done && Object.keys(x.done).length) || x.streak || x.best || (x.days && Object.keys(x.days).length)));
+}
+let store = { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
 
 let currentSection = 'a1';
 let currentView = 'picker';
@@ -273,13 +292,14 @@ function migrateLegacyA1(saved) {
 
 function normalizeStore(saved) {
   if (!saved || typeof saved !== 'object') return null;
-  const isV2 = saved.v === 2 || (saved.a1 && typeof saved.a1 === 'object') || (saved.a2 && typeof saved.a2 === 'object') || (saved.b1 && typeof saved.b1 === 'object') || (saved.b2 && typeof saved.b2 === 'object');
-  const st = { v: 2, lastSection: SECTION_KEYS.includes(saved.lastSection) ? saved.lastSection : null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection() };
+  const isV2 = saved.v === 2 || (saved.a1 && typeof saved.a1 === 'object') || (saved.a2 && typeof saved.a2 === 'object') || (saved.b1 && typeof saved.b1 === 'object') || (saved.b2 && typeof saved.b2 === 'object') || GRAMMAR_STORE_KEYS.some(k => saved[k] && typeof saved[k] === 'object');
+  const st = { v: 2, lastSection: SECTION_KEYS.includes(saved.lastSection) ? saved.lastSection : null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
   if (isV2) {
     st.a1 = normalizeSection(saved.a1);
     st.a2 = normalizeSection(saved.a2);
     st.b1 = normalizeSection(saved.b1);
     st.b2 = normalizeSection(saved.b2);
+    GRAMMAR_STORE_KEYS.forEach(k => { st[k] = normalizeGrammarSection(saved[k]); });
   } else if (saved.knownIds || saved.srs || saved.streak) {
     st.a1 = migrateLegacyA1(saved);
   }
@@ -293,13 +313,13 @@ function sectionHasData(x) {
 function hasProgress(saved) {
   const s = normalizeStore(saved);
   if (!s) return false;
-  return SECTION_KEYS.some(k => Object.keys(s[k].cards).length || s[k].streak);
+  return SECTION_KEYS.some(k => Object.keys(s[k].cards).length || s[k].streak) || GRAMMAR_STORE_KEYS.some(k => grammarHasData(s[k]));
 }
 
 // Plain JSON for Firestore. The legacy A1 fields are written too so an old cached copy of the app
 // (before this update) still shows the right A1 progress until it refreshes.
 function toCloud(st) {
-  const s = normalizeStore(st) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection() };
+  const s = normalizeStore(st) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
   const knownIds = [];
   const srs = {};
   Object.keys(s.a1.cards).forEach(id => {
@@ -314,6 +334,7 @@ function toCloud(st) {
   // A2 and B1 are only written once they have progress, so the fields never appear empty in Firestore.
   if (sectionHasData(s.a2)) out.a2 = s.a2;
   if (sectionHasData(s.b1)) out.b1 = s.b1;
+  GRAMMAR_STORE_KEYS.forEach(k => { if (grammarHasData(s[k])) out[k] = s[k]; });
   return JSON.parse(JSON.stringify(out));
 }
 
@@ -425,7 +446,7 @@ function weekCalendarHTML(secKey) {
 }
 
 // ---------------- Views ----------------
-const VIEWS = ['picker', 'home', 'group', 'review'];
+const VIEWS = ['picker', 'home', 'group', 'review', 'grammar-home', 'grammar-chapter'];
 function showView(viewName) {
   currentView = viewName;
   VIEWS.forEach(v => { const el = document.getElementById(`view-${v}`); if (el) el.classList.toggle('hidden', v !== viewName); });
@@ -438,15 +459,22 @@ function setText(id, text) { const el = document.getElementById(id); if (el) el.
 
 function updateHeader() {
   const onPicker = currentView === 'picker';
+  const onGrammar = currentView === 'grammar-home' || currentView === 'grammar-chapter';
   SECTION_KEYS.forEach(k => {
     const b = document.getElementById(`seg-${k}`);
-    if (b) { b.classList.toggle('active', !onPicker && k === currentSection); b.setAttribute('aria-pressed', String(!onPicker && k === currentSection)); }
+    if (b) { b.classList.toggle('active', !onPicker && !onGrammar && k === currentSection); b.setAttribute('aria-pressed', String(!onPicker && !onGrammar && k === currentSection)); }
   });
   const due = getDueWords(currentSection).length;
   setText('header-review-badge', toPersianDigits(due));
   const rb = document.getElementById('header-review-btn');
-  if (rb) rb.classList.toggle('hidden', onPicker);
-  setText('brand-subtitle', onPicker ? 'واژه‌آموز آلمانی برای فارسی‌زبان‌ها · A1، A2، B1 و B2' : `${S().title} · ${S().source}`);
+  if (rb) rb.classList.toggle('hidden', onPicker || onGrammar);
+  if (onPicker) {
+    setText('brand-subtitle', 'واژه‌آموز و گرامر آلمانی برای فارسی‌زبان‌ها · A1 تا B2');
+  } else if (onGrammar && typeof GRAMMAR_LEVELS !== 'undefined' && GRAMMAR_LEVELS[currentGrammarLevel]) {
+    setText('brand-subtitle', `${GRAMMAR_LEVELS[currentGrammarLevel].title} · Grammatik aktiv`);
+  } else {
+    setText('brand-subtitle', `${S().title} · ${S().source}`);
+  }
 }
 
 function goPicker() {
@@ -480,6 +508,7 @@ function renderPicker() {
         <span class="btn btn-primary section-card-btn">ورود به بخش ${cfg.label} ←</span>
       </button>`;
   }).join('');
+  if (typeof renderGrammarPicker === 'function') renderGrammarPicker();
 }
 
 function openSection(key) {
@@ -973,7 +1002,7 @@ function nextQuizQuestion() {
 
 // ---------------- Entry points (used by js/firebase-app.js) ----------------
 function startApp(saved) {
-  store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection() };
+  store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
   fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
   quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };
   clearSearch();
