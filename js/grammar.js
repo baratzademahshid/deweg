@@ -172,7 +172,7 @@ function updateGrammarLevelHeader() {
   const badge = document.getElementById('grammar-level-badge');
   if (badge) {
     badge.className = `level-badge level-${currentGrammarLevel}`;
-    badge.textContent = `${cfg.label} · Grammatik`;
+    badge.textContent = cfg.label;
   }
   setText('grammar-level-title', cfg.title);
   setText('grammar-level-tagline', cfg.tagline);
