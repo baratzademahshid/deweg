@@ -36,7 +36,7 @@ function readLocal(key) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.state) return parsed;            // { state, updatedAt }
-    if (parsed && (parsed.knownIds || parsed.srs || parsed.a1 || parsed.a2 || parsed.b1 || parsed.b2 || parsed.grammar_a1 || parsed.grammar_a2 || parsed.grammar_b1)) return { state: parsed, updatedAt: 0 };
+    if (parsed && (parsed.knownIds || parsed.srs || parsed.a1 || parsed.a2 || parsed.b1 || parsed.b2 || parsed.grammar_a1 || parsed.grammar_a2 || parsed.grammar_b1 || parsed.grammar_b2 || parsed.grammar_c1)) return { state: parsed, updatedAt: 0 };
   } catch (e) { /* ignore */ }
   return null;
 }
@@ -66,7 +66,7 @@ function hasSec(st, k) {
 }
 function fillNewSections(target, source) {
   let changed = false;
-  for (const k of ['a2', 'b1', 'grammar_a1', 'grammar_a2', 'grammar_b1']) {
+  for (const k of ['a2', 'b1', 'grammar_a1', 'grammar_a2', 'grammar_b1', 'grammar_b2', 'grammar_c1']) {
     if (target && !hasSec(target, k) && hasSec(source, k)) { target[k] = source[k]; changed = true; }
   }
   return changed;

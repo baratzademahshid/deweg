@@ -50,7 +50,7 @@ const B1_WORDS = B1_ROWS.map((r, i) => ({
 
 const SECTIONS = {
   a1: {
-    key: 'a1', label: 'A1', title: 'واژه‌آموز آلمانی A1',
+    key: 'a1', label: 'A1', title: 'فلش‌کارت واژگان A1',
     tagline: 'واژه‌های پایه از فهرست گوته (Goethe)، برای شروع یا مرور',
     source: 'بر پایه فهرست واژگان Goethe-Zertifikat A1: Start Deutsch 1',
     emoji: '🌱', words: A1_WORDS, groupNoun: 'تم',
@@ -59,7 +59,7 @@ const SECTIONS = {
     groups: THEMES.map(t => ({ key: t.num, tag: `تم ${t.num}`, emoji: t.emoji, de: t.id, fa: t.fa, themes: null }))
   },
   a2: {
-    key: 'a2', label: 'A2', title: 'واژه‌آموز آلمانی A2',
+    key: 'a2', label: 'A2', title: 'فلش‌کارت واژگان A2',
     tagline: 'واژه‌های سطح A2 از فهرست گوته (Goethe)، موضوع‌به‌موضوع، برای ادامه‌ی A1',
     source: 'بر پایه فهرست واژگان Goethe-Zertifikat A2',
     emoji: '🌿', words: A2_WORDS, groupNoun: 'تم', subNoun: 'بخش',
@@ -68,7 +68,7 @@ const SECTIONS = {
     groups: A2_THEMES.map(t => ({ key: t.key, tag: `تم ${t.key}`, emoji: t.emoji, de: t.de, fa: t.fa, themes: t.themes }))
   },
   b1: {
-    key: 'b1', label: 'B1', title: 'واژه‌آموز آلمانی B1',
+    key: 'b1', label: 'B1', title: 'فلش‌کارت واژگان B1',
     tagline: 'واژه‌های سطح B1 از فهرست گوته (Goethe)، موضوع‌به‌موضوع، همراه با مترادف‌های معتبر سطح B1',
     source: 'بر پایه فهرست واژگان Goethe-Zertifikat B1',
     emoji: '🌊', words: B1_WORDS, groupNoun: 'تم', subNoun: 'بخش',
@@ -77,7 +77,7 @@ const SECTIONS = {
     groups: B1_THEMES.map(t => ({ key: t.key, tag: `تم ${t.key}`, emoji: t.emoji, de: t.de, fa: t.fa, themes: t.themes }))
   },
   b2: {
-    key: 'b2', label: 'B2', title: 'واژه‌آموز آلمانی B2',
+    key: 'b2', label: 'B2', title: 'فلش‌کارت واژگان B2',
     tagline: 'واژه‌های کتاب Sicher B2 به ترتیب خط‌به‌خط کتاب، با مثال‌های همان کتاب',
     source: 'بر پایه فهرست واژگان Sicher B2 — Lektion 1 تا 12',
     emoji: '📘', words: B2_WORDS, groupNoun: 'درس',
@@ -87,6 +87,15 @@ const SECTIONS = {
   }
 };
 const SECTION_KEYS = ['a1', 'a2', 'b1', 'b2'];
+const LEVEL_KEYS = ['a1', 'a2', 'b1', 'b2', 'c1'];
+const LEVEL_META = {
+  a1: { label: 'A1', emoji: '🌱', title: 'سطح A1', tagline: 'شروع آلمانی: واژگان پایه Goethe و ۳۰ فصل گرامر تعاملی Grammatik aktiv' },
+  a2: { label: 'A2', emoji: '🌿', title: 'سطح A2', tagline: 'ادامه‌ی مسیر: واژگان Goethe A2 و ۲۰ فصل گرامر تعاملی Grammatik aktiv' },
+  b1: { label: 'B1', emoji: '🌊', title: 'سطح B1', tagline: 'تسلط میانی: واژگان Goethe B1 با مترادف و ۳۵ فصل گرامر تعاملی Grammatik aktiv' },
+  b2: { label: 'B2', emoji: '📘', title: 'سطح B2', tagline: 'سطح پیشرفته: واژگان کتاب Sicher B2 و ۶۶ فصل گرامر تعاملی Grammatik aktiv' },
+  c1: { label: 'C1', emoji: '🎓', title: 'سطح C1', tagline: 'سطح تخصصی: ۲۲ فصل گرامر تعاملی پیشرفته از کتاب Grammatik aktiv C1' }
+};
+let currentLevel = 'a1';
 const WORD_INDEX = new Map();
 [...A1_WORDS, ...A2_WORDS, ...B1_WORDS, ...B2_WORDS].forEach(w => WORD_INDEX.set(w.id, w));
 
@@ -208,7 +217,7 @@ function speakGerman(text) {
 
 // ---------------- Progress state ----------------
 function emptySection() { return { cards: {}, streak: 0, best: 0, lastDate: null, days: {} }; }
-const GRAMMAR_STORE_KEYS = ['grammar_a1', 'grammar_a2', 'grammar_b1'];
+const GRAMMAR_STORE_KEYS = ['grammar_a1', 'grammar_a2', 'grammar_b1', 'grammar_b2', 'grammar_c1'];
 function emptyGrammarSection() { return { done: {}, streak: 0, best: 0, lastDate: null, days: {} }; }
 function normalizeGrammarSection(s) {
   const out = emptyGrammarSection();
@@ -227,7 +236,7 @@ function normalizeGrammarSection(s) {
 function grammarHasData(x) {
   return !!(x && ((x.done && Object.keys(x.done).length) || x.streak || x.best || (x.days && Object.keys(x.days).length)));
 }
-let store = { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
+let store = { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection(), grammar_b2: emptyGrammarSection(), grammar_c1: emptyGrammarSection() };
 
 let currentSection = 'a1';
 let currentView = 'picker';
@@ -293,7 +302,7 @@ function migrateLegacyA1(saved) {
 function normalizeStore(saved) {
   if (!saved || typeof saved !== 'object') return null;
   const isV2 = saved.v === 2 || (saved.a1 && typeof saved.a1 === 'object') || (saved.a2 && typeof saved.a2 === 'object') || (saved.b1 && typeof saved.b1 === 'object') || (saved.b2 && typeof saved.b2 === 'object') || GRAMMAR_STORE_KEYS.some(k => saved[k] && typeof saved[k] === 'object');
-  const st = { v: 2, lastSection: SECTION_KEYS.includes(saved.lastSection) ? saved.lastSection : null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
+  const st = { v: 2, lastSection: LEVEL_KEYS.includes(saved.lastSection) ? saved.lastSection : null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection(), grammar_b2: emptyGrammarSection(), grammar_c1: emptyGrammarSection() };
   if (isV2) {
     st.a1 = normalizeSection(saved.a1);
     st.a2 = normalizeSection(saved.a2);
@@ -319,7 +328,7 @@ function hasProgress(saved) {
 // Plain JSON for Firestore. The legacy A1 fields are written too so an old cached copy of the app
 // (before this update) still shows the right A1 progress until it refreshes.
 function toCloud(st) {
-  const s = normalizeStore(st) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
+  const s = normalizeStore(st) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection(), grammar_b2: emptyGrammarSection(), grammar_c1: emptyGrammarSection() };
   const knownIds = [];
   const srs = {};
   Object.keys(s.a1.cards).forEach(id => {
@@ -446,7 +455,7 @@ function weekCalendarHTML(secKey) {
 }
 
 // ---------------- Views ----------------
-const VIEWS = ['picker', 'home', 'group', 'review', 'grammar-home', 'grammar-chapter'];
+const VIEWS = ['picker', 'level-hub', 'home', 'group', 'review', 'grammar-home', 'grammar-chapter'];
 function showView(viewName) {
   currentView = viewName;
   VIEWS.forEach(v => { const el = document.getElementById(`view-${v}`); if (el) el.classList.toggle('hidden', v !== viewName); });
@@ -459,17 +468,21 @@ function setText(id, text) { const el = document.getElementById(id); if (el) el.
 
 function updateHeader() {
   const onPicker = currentView === 'picker';
+  const onHub = currentView === 'level-hub';
   const onGrammar = currentView === 'grammar-home' || currentView === 'grammar-chapter';
-  SECTION_KEYS.forEach(k => {
+  const activeLvl = onPicker ? null : (onHub ? currentLevel : (onGrammar ? currentGrammarLevel : currentSection));
+  LEVEL_KEYS.forEach(k => {
     const b = document.getElementById(`seg-${k}`);
-    if (b) { b.classList.toggle('active', !onPicker && !onGrammar && k === currentSection); b.setAttribute('aria-pressed', String(!onPicker && !onGrammar && k === currentSection)); }
+    if (b) { b.classList.toggle('active', activeLvl === k); b.setAttribute('aria-pressed', String(activeLvl === k)); }
   });
-  const due = getDueWords(currentSection).length;
+  const due = SECTIONS[currentSection] ? getDueWords(currentSection).length : 0;
   setText('header-review-badge', toPersianDigits(due));
   const rb = document.getElementById('header-review-btn');
-  if (rb) rb.classList.toggle('hidden', onPicker || onGrammar);
+  if (rb) rb.classList.toggle('hidden', onPicker || onHub || onGrammar);
   if (onPicker) {
-    setText('brand-subtitle', 'واژه‌آموز و گرامر آلمانی برای فارسی‌زبان‌ها · A1 تا B2');
+    setText('brand-subtitle', 'اپ مطالعه زبان آلمانی · سطوح A1 تا C1');
+  } else if (onHub && LEVEL_META[currentLevel]) {
+    setText('brand-subtitle', `اپ مطالعه زبان آلمانی · ${LEVEL_META[currentLevel].title}`);
   } else if (onGrammar && typeof GRAMMAR_LEVELS !== 'undefined' && GRAMMAR_LEVELS[currentGrammarLevel]) {
     setText('brand-subtitle', `${GRAMMAR_LEVELS[currentGrammarLevel].title} · Grammatik aktiv`);
   } else {
@@ -485,18 +498,65 @@ function goPicker() {
 function renderPicker() {
   const grid = document.getElementById('picker-grid');
   if (!grid) return;
-  grid.innerHTML = SECTION_KEYS.map(k => {
-    const cfg = SECTIONS[k];
-    const st = sectionStats(k);
-    const streak = currentStreak(k);
+  grid.innerHTML = LEVEL_KEYS.map(lvl => {
+    const meta = LEVEL_META[lvl];
+    const hasVocab = !!SECTIONS[lvl];
+    const vSt = hasVocab ? sectionStats(lvl) : null;
+    const gCfg = (typeof GRAMMAR_LEVELS !== 'undefined') ? GRAMMAR_LEVELS[lvl] : null;
+    const gDone = (gCfg && typeof grammarDoneCount === 'function') ? grammarDoneCount(lvl) : 0;
+    const gPct = gCfg ? pct(gDone, gCfg.exercisesTotal) : 0;
+    const vPct = vSt ? pct(vSt.mastered, vSt.total) : 0;
     return `
-      <button type="button" class="panel section-card${store.lastSection === k ? ' last' : ''}" onclick="openSection('${k}')">
+      <button type="button" class="panel section-card level-card${store.lastSection === lvl ? ' last' : ''}" onclick="openLevel('${lvl}')">
         <div class="section-card-top">
-          <span class="level-badge level-${k}" dir="ltr">${cfg.label}</span>
-          ${store.lastSection === k ? '<span class="last-chip">آخرین بخشی که خواندی</span>' : ''}
-          <span class="theme-emoji" aria-hidden="true">${cfg.emoji}</span>
+          <span class="level-badge level-${lvl}" dir="ltr">${meta.label}</span>
+          ${store.lastSection === lvl ? '<span class="last-chip">آخرین سطحی که خواندی</span>' : ''}
+          <span class="theme-emoji" aria-hidden="true">${meta.emoji}</span>
         </div>
-        <h3 class="section-card-title">${escapeHtml(cfg.title)}</h3>
+        <h3 class="section-card-title">${escapeHtml(meta.title)}</h3>
+        <p class="section-card-tagline">${escapeHtml(meta.tagline)}</p>
+        <div class="level-card-pills">
+          ${hasVocab ? `<span class="level-pill">🗂 فلش‌کارت: ${toPersianDigits(vSt.total)} واژه (${toPersianDigits(vPct)}٪)</span>` : ''}
+          ${gCfg ? `<span class="level-pill">📘 گرامر: ${toPersianDigits(gCfg.chaptersTotal)} فصل (${toPersianDigits(gPct)}٪)</span>` : ''}
+        </div>
+        <span class="btn btn-primary section-card-btn">ورود به سطح ${meta.label} ←</span>
+      </button>`;
+  }).join('');
+}
+
+function openLevel(lvl) {
+  if (!LEVEL_META[lvl]) return;
+  currentLevel = lvl;
+  if (store.lastSection !== lvl) { store.lastSection = lvl; saveProgress(); }
+  renderLevelHub();
+  showView('level-hub');
+}
+
+function renderLevelHub() {
+  const lvl = currentLevel;
+  const meta = LEVEL_META[lvl];
+  if (!meta) return;
+  const badge = document.getElementById('hub-level-badge');
+  if (badge) { badge.className = `level-badge level-${lvl}`; badge.textContent = meta.label; }
+  setText('hub-level-title', meta.title);
+  setText('hub-level-tagline', meta.tagline);
+
+  const grid = document.getElementById('level-hub-grid');
+  if (!grid) return;
+
+  const hasVocab = !!SECTIONS[lvl];
+  let vocabCardHTML = '';
+  if (hasVocab) {
+    const cfg = SECTIONS[lvl];
+    const st = sectionStats(lvl);
+    const streak = currentStreak(lvl);
+    vocabCardHTML = `
+      <button type="button" class="panel section-card hub-mode-card" onclick="openSection('${lvl}')">
+        <div class="section-card-top">
+          <span class="level-badge level-${lvl}" dir="ltr">${cfg.label} · Wortschatz</span>
+          <span class="theme-emoji" aria-hidden="true">🗂</span>
+        </div>
+        <h3 class="section-card-title">فلش‌کارت و واژگان ${cfg.label}</h3>
         <p class="section-card-tagline">${escapeHtml(cfg.tagline)}</p>
         <div class="section-card-stats">
           <span>🔥 ${toPersianDigits(streak)} روز</span>
@@ -505,14 +565,54 @@ function renderPicker() {
         </div>
         ${stackedBarHTML(st)}
         <div class="progress-meta"><span>${toPersianDigits(st.mastered)} از ${toPersianDigits(st.total)} واژه</span></div>
-        <span class="btn btn-primary section-card-btn">ورود به بخش ${cfg.label} ←</span>
+        <span class="btn btn-primary section-card-btn">ورود به فلش‌کارت ${cfg.label} ←</span>
       </button>`;
-  }).join('');
-  if (typeof renderGrammarPicker === 'function') renderGrammarPicker();
+  } else {
+    vocabCardHTML = `
+      <div class="panel section-card hub-mode-card hub-card-disabled" aria-disabled="true">
+        <div class="section-card-top">
+          <span class="level-badge level-${lvl}" dir="ltr">${meta.label} · Wortschatz</span>
+          <span class="soon-chip">به‌زودی</span>
+        </div>
+        <h3 class="section-card-title">فلش‌کارت و واژگان ${meta.label}</h3>
+        <p class="section-card-tagline">بخش واژگان و فلش‌کارت سطح ${meta.label} به‌زودی به اپ اضافه خواهد شد.</p>
+        <span class="btn btn-white section-card-btn" style="opacity:0.65; pointer-events:none;">به‌زودی…</span>
+      </div>`;
+  }
+
+  const gCfg = (typeof GRAMMAR_LEVELS !== 'undefined') ? GRAMMAR_LEVELS[lvl] : null;
+  let grammarCardHTML = '';
+  if (gCfg) {
+    const done = typeof grammarDoneCount === 'function' ? grammarDoneCount(lvl) : 0;
+    const total = gCfg.exercisesTotal;
+    const p = pct(done, total);
+    const streak = typeof grammarStreak === 'function' ? grammarStreak(lvl) : 0;
+    grammarCardHTML = `
+      <button type="button" class="panel section-card hub-mode-card" onclick="openGrammarLevel('${lvl}')">
+        <div class="section-card-top">
+          <span class="level-badge level-${lvl}" dir="ltr">${gCfg.label} · Grammatik</span>
+          <span class="theme-emoji" aria-hidden="true">📘</span>
+        </div>
+        <h3 class="section-card-title">گرامر تعاملی ${gCfg.label}</h3>
+        <p class="section-card-tagline">${toPersianDigits(gCfg.chaptersTotal)} فصل درسنامه، ${toPersianDigits(total)} تمرین تعاملی، تصاویر کتاب و پاسخنامه‌ی رسمی</p>
+        <div class="section-card-stats">
+          <span>🔥 ${toPersianDigits(streak)} روز</span>
+          <span>✅ ${toPersianDigits(p)}٪ انجام‌شده</span>
+        </div>
+        <div class="stack-bar" role="img" aria-label="پیشرفت گرامر ${gCfg.label}">
+          <span class="sb-m" style="width:${p}%"></span>
+        </div>
+        <div class="progress-meta"><span>${toPersianDigits(done)} از ${toPersianDigits(total)} تمرین</span></div>
+        <span class="btn btn-primary section-card-btn">ورود به گرامر ${gCfg.label} ←</span>
+      </button>`;
+  }
+
+  grid.innerHTML = vocabCardHTML + grammarCardHTML;
 }
 
 function openSection(key) {
   if (!SECTIONS[key]) return;
+  currentLevel = key;
   if (store.lastSection !== key) { store.lastSection = key; saveProgress(); }
   currentSection = key;
   clearSearch();
@@ -535,6 +635,8 @@ function renderHome() {
   if (badge) badge.className = `level-badge level-${currentSection}`;
   setText('home-section-title', cfg.title);
   setText('home-section-tagline', cfg.tagline);
+  setText('vocab-switch-grammar-btn', `📘 گرامر ${cfg.label}`);
+  setText('vocab-back-level-btn', `← سطح ${cfg.label}`);
   setText('home-streak', toPersianDigits(streak));
   setText('home-best', toPersianDigits(s.best || 0));
   setText('home-streak-note', practicedToday
@@ -1002,7 +1104,7 @@ function nextQuizQuestion() {
 
 // ---------------- Entry points (used by js/firebase-app.js) ----------------
 function startApp(saved) {
-  store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection() };
+  store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection(), grammar_b2: emptyGrammarSection(), grammar_c1: emptyGrammarSection() };
   fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
   quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };
   clearSearch();
@@ -1016,6 +1118,9 @@ function replaceAppState(saved) {
   if (!s) return;
   store = s;
   if (currentView === 'picker') renderPicker();
+  else if (currentView === 'level-hub') renderLevelHub();
+  else if (currentView === 'grammar-home' && typeof renderGrammarHome === 'function') renderGrammarHome();
+  else if (currentView === 'grammar-chapter' && typeof renderGrammarChapter === 'function') renderGrammarChapter();
   else if (currentView === 'home') renderHome();
   else if (currentView === 'group') renderThemeFilter();
   updateHeader();
@@ -1034,3 +1139,5 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', (e) => { if (e.persisted && currentView !== 'picker') goPicker(); });
 
 window.A1App = { startApp, replaceAppState, getAppState, normalizeState: normalizeStore, hasProgress, toCloud, SECTIONS };
+
+window.openLevel = openLevel;

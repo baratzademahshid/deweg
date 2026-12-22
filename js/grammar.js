@@ -20,9 +20,21 @@ const GRAMMAR_LEVELS = {
     title: 'گرامر آلمانی B1',
     tagline: 'درسنامه‌های فارسی، تمرین‌های تعاملی و پاسخنامه‌ی رسمی از کتاب Grammatik aktiv B1',
     chaptersTotal: 35, exercisesTotal: 232
+  },
+  b2: {
+    key: 'b2', storeKey: 'grammar_b2', label: 'B2', emoji: '📕',
+    title: 'گرامر آلمانی B2',
+    tagline: 'درسنامه‌های کامل، تمرین‌های تعاملی و پاسخنامه‌ی رسمی از کتاب Grammatik aktiv B2',
+    chaptersTotal: 66, exercisesTotal: 378
+  },
+  c1: {
+    key: 'c1', storeKey: 'grammar_c1', label: 'C1', emoji: '🎓',
+    title: 'گرامر آلمانی C1',
+    tagline: 'درسنامه‌های پیشرفته، تمرین‌های تعاملی و پاسخنامه‌ی رسمی از کتاب Grammatik aktiv C1',
+    chaptersTotal: 22, exercisesTotal: 114
   }
 };
-const GRAMMAR_KEYS = ['a1', 'a2', 'b1'];
+const GRAMMAR_KEYS = ['a1', 'a2', 'b1', 'b2', 'c1'];
 const GRAMMAR_CACHE = {};
 const GRAMMAR_DRAFTS_KEY = 'deweg:grammar-drafts:v1';
 
@@ -103,7 +115,7 @@ function clearExerciseDrafts(exId) {
 // ---------------- Lazy Data Loader ----------------
 async function loadGrammarLevel(lvl) {
   if (GRAMMAR_CACHE[lvl]) return GRAMMAR_CACHE[lvl];
-  const resp = await fetch(`data/grammar-${lvl}.json?v=16`);
+  const resp = await fetch(`data/grammar-${lvl}.json?v=17`);
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const data = await resp.json();
   GRAMMAR_CACHE[lvl] = data;
@@ -145,6 +157,7 @@ function renderGrammarPicker() {
 async function openGrammarLevel(lvl) {
   if (!GRAMMAR_LEVELS[lvl]) return;
   currentGrammarLevel = lvl;
+  if (typeof currentLevel !== 'undefined') currentLevel = lvl;
   grammarSearchQuery = '';
   const si = document.getElementById('grammar-search');
   if (si) si.value = '';
@@ -176,6 +189,14 @@ function updateGrammarLevelHeader() {
   }
   setText('grammar-level-title', cfg.title);
   setText('grammar-level-tagline', cfg.tagline);
+  const swBtn = document.getElementById('gr-switch-vocab-btn');
+  if (swBtn) {
+    const hasVocab = typeof SECTIONS !== 'undefined' && !!SECTIONS[currentGrammarLevel];
+    swBtn.classList.toggle('hidden', !hasVocab);
+    swBtn.textContent = `🗂 فلش‌کارت ${cfg.label}`;
+  }
+  const backBtn = document.getElementById('gr-back-level-btn');
+  if (backBtn) backBtn.textContent = `← سطح ${cfg.label}`;
 }
 
 function renderGrammarHome() {

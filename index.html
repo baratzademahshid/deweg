@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="DEweg – واژه‌آموز و گرامر تعاملی آلمانی (A1 تا B2) برای فارسی‌زبان‌ها: فلش‌کارت، کوییز، مرور فاصله‌دار و تمرین‌های Grammatik aktiv">
+  <meta name="description" content="DEweg – اپ مطالعه زبان آلمانی (A1 تا C1) برای فارسی‌زبان‌ها: فلش‌کارت واژگان، کوییز، مرور فاصله‌دار و گرامر تعاملی Grammatik aktiv">
   <meta name="theme-color" content="#173459">
   <meta name="application-name" content="DEweg">
   <meta name="apple-mobile-web-app-title" content="DEweg">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>DEweg</title>
+  <title>DEweg – اپ مطالعه زبان آلمانی</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=16">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -26,8 +26,8 @@
     <div class="panel login-card">
       <img class="login-logo" src="icons/icon-192.png" alt="" width="88" height="88">
       <h1 class="brand-title login-title" dir="ltr">DEweg</h1>
-      <p class="login-tagline">واژه‌آموز و گرامر تعاملی آلمانی (A1 تا B2)</p>
-      <p class="hero-note login-sub">واژگان Goethe (A1–B1) و Sicher B2 · گرامر تعاملی Grammatik aktiv (A1–B1)</p>
+      <p class="login-tagline">اپ مطالعه زبان آلمانی (A1 تا C1)</p>
+      <p class="hero-note login-sub">فلش‌کارت واژگان Goethe و Sicher B2 · گرامر تعاملی Grammatik aktiv (A1 تا C1)</p>
       <p class="hero-note">با حساب گوگل وارد شو تا پیشرفتت روی گوشی و کامپیوتر ذخیره و همگام شود.</p>
       <button type="button" id="google-login-btn" class="btn btn-google" disabled>
         <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -44,17 +44,18 @@
         <button type="button" class="brand-btn" onclick="goPicker()" aria-label="انتخاب بخش">
           <h1 class="brand-title" dir="ltr">DEweg</h1>
         </button>
-        <p id="brand-subtitle" class="brand-subtitle">واژه‌آموز آلمانی برای فارسی‌زبان‌ها · A1، A2، B1 و B2</p>
+        <p id="brand-subtitle" class="brand-subtitle">اپ مطالعه زبان آلمانی · سطوح A1 تا C1</p>
       </div>
       <nav class="header-actions" aria-label="ناوبری اصلی">
-        <div class="seg-switch" role="group" aria-label="انتخاب بخش">
-          <span class="seg-label">بخش:</span>
-          <button type="button" id="seg-a1" class="seg-btn" onclick="openSection('a1')" aria-pressed="false"><b dir="ltr">A1</b><span class="seg-sub">گوته</span></button>
-          <button type="button" id="seg-a2" class="seg-btn" onclick="openSection('a2')" aria-pressed="false"><b dir="ltr">A2</b><span class="seg-sub">گوته</span></button>
-          <button type="button" id="seg-b1" class="seg-btn" onclick="openSection('b1')" aria-pressed="false"><b dir="ltr">B1</b><span class="seg-sub">گوته</span></button>
-          <button type="button" id="seg-b2" class="seg-btn" onclick="openSection('b2')" aria-pressed="false"><b dir="ltr">B2</b><span class="seg-sub" dir="ltr">Sicher</span></button>
+        <div class="seg-switch" role="group" aria-label="انتخاب سطح">
+          <span class="seg-label">سطح:</span>
+          <button type="button" id="seg-a1" class="seg-btn" onclick="openLevel('a1')" aria-pressed="false"><b dir="ltr">A1</b></button>
+          <button type="button" id="seg-a2" class="seg-btn" onclick="openLevel('a2')" aria-pressed="false"><b dir="ltr">A2</b></button>
+          <button type="button" id="seg-b1" class="seg-btn" onclick="openLevel('b1')" aria-pressed="false"><b dir="ltr">B1</b></button>
+          <button type="button" id="seg-b2" class="seg-btn" onclick="openLevel('b2')" aria-pressed="false"><b dir="ltr">B2</b></button>
+          <button type="button" id="seg-c1" class="seg-btn" onclick="openLevel('c1')" aria-pressed="false"><b dir="ltr">C1</b></button>
         </div>
-        <button type="button" id="home-btn" class="btn btn-primary" onclick="goPicker()">🏠 خانه (انتخاب بخش)</button>
+        <button type="button" id="home-btn" class="btn btn-primary" onclick="goPicker()">🏠 خانه</button>
         <button type="button" id="header-review-btn" class="btn btn-white hidden" onclick="openReviewMode()">
           🔁 مرور امروز
           <span id="header-review-badge" class="badge-count">0</span>
@@ -69,37 +70,44 @@
   </header>
 
   <main class="page-grid">
-    <!-- SECTION PICKER (main home) -->
+    <!-- LEVEL PICKER (main home) -->
     <div id="view-picker">
       <section class="picker-head">
-        <h2 class="section-title">کدام بخش را می‌خوانی؟</h2>
-        <p class="hero-note">پیشرفت، استریک و مرور هر بخش جدا ذخیره می‌شود.</p>
+        <h2 class="section-title">کدام سطح را می‌خوانی؟</h2>
+        <p class="hero-note">ابتدا سطح خود را انتخاب کن، سپس بین فلش‌کارت واژگان و گرامر تعاملی انتخاب کن. پیشرفت هر بخش جدا ذخیره می‌شود.</p>
       </section>
-      <div class="picker-group-head">
-        <h3 class="picker-group-title">🗂 واژگان (فلش‌کارت و مرور فاصله‌دار)</h3>
-      </div>
       <div id="picker-grid" class="picker-grid"></div>
-
-      <section id="grammar-picker-section" class="grammar-picker-section">
-        <div class="picker-group-head">
-          <h3 class="picker-group-title">📘 گرامر تعاملی (Grammatik aktiv A1–B1)</h3>
-          <p class="hero-note">۸۵ فصل درسنامه‌ی فارسی، ۵۳۱ تمرین تعاملی، تصاویر کتاب و پاسخنامه‌ی رسمی</p>
-        </div>
-        <div id="grammar-picker-grid" class="grammar-picker-grid"></div>
-      </section>
     </div>
 
-    <!-- SECTION HOME -->
+    <!-- LEVEL HUB (choose Flashcards vs Grammar inside a level) -->
+    <div id="view-level-hub" class="hidden">
+      <section class="panel section-bar">
+        <div class="section-bar-main">
+          <span id="hub-level-badge" class="level-badge level-a1" dir="ltr">A1</span>
+          <div>
+            <h2 id="hub-level-title" class="section-title">سطح A1</h2>
+            <p id="hub-level-tagline" class="hero-note section-bar-tagline"></p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-white" onclick="goPicker()">← همه‌ی سطوح</button>
+      </section>
+      <div id="level-hub-grid" class="level-hub-grid" style="margin-top: var(--space-lg);"></div>
+    </div>
+
+    <!-- VOCAB SECTION HOME -->
     <div id="view-home" class="hidden">
       <section class="panel section-bar">
         <div class="section-bar-main">
           <span id="home-section-badge" class="level-badge level-a1" dir="ltr">A1</span>
           <div>
-            <h2 id="home-section-title" class="section-title">واژه‌آموز آلمانی</h2>
+            <h2 id="home-section-title" class="section-title">فلش‌کارت واژگان</h2>
             <p id="home-section-tagline" class="hero-note section-bar-tagline"></p>
           </div>
         </div>
-        <button type="button" class="btn btn-white" onclick="goPicker()">⇄ تغییر بخش</button>
+        <div class="section-bar-actions">
+          <button type="button" id="vocab-switch-grammar-btn" class="btn btn-white" onclick="openGrammarLevel(currentSection)">📘 گرامر</button>
+          <button type="button" id="vocab-back-level-btn" class="btn btn-white" onclick="openLevel(currentSection)">← سطح</button>
+        </div>
       </section>
 
       <section class="hero-grid" style="margin-top: var(--space-lg);">
@@ -212,7 +220,10 @@
             <p id="grammar-level-tagline" class="hero-note section-bar-tagline"></p>
           </div>
         </div>
-        <button type="button" class="btn btn-white" onclick="goPicker()">⇄ تغییر بخش</button>
+        <div class="section-bar-actions">
+          <button type="button" id="gr-switch-vocab-btn" class="btn btn-white" onclick="openSection(currentGrammarLevel)">🗂 فلش‌کارت</button>
+          <button type="button" id="gr-back-level-btn" class="btn btn-white" onclick="openLevel(currentGrammarLevel)">← سطح</button>
+        </div>
       </section>
 
       <section class="panel gr-level-summary" style="margin-top: var(--space-lg);">
@@ -274,14 +285,14 @@
   </main>
   </div>
 
-  <script src="js/words.js?v=16"></script>
-  <script src="js/words-a2.js?v=16"></script>
-  <script src="js/words-b1.js?v=16"></script>
-  <script src="js/words-b2.js?v=16"></script>
-  <script src="js/app.js?v=16"></script>
-  <script src="js/grammar.js?v=16"></script>
-  <script src="js/request-form.js?v=16"></script>
-  <script type="module" src="js/firebase-app.js?v=16"></script>
+  <script src="js/words.js?v=17"></script>
+  <script src="js/words-a2.js?v=17"></script>
+  <script src="js/words-b1.js?v=17"></script>
+  <script src="js/words-b2.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
+  <script src="js/grammar.js?v=17"></script>
+  <script src="js/request-form.js?v=17"></script>
+  <script type="module" src="js/firebase-app.js?v=17"></script>
   <script>
     // Service worker: check for a new version on every open/resume and reload once when it takes over,
     // so phones and home-screen apps never keep running an old build.

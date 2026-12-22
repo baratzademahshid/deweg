@@ -1607,3 +1607,64 @@ body.req-open { overflow: hidden; }
   .gr-blank { font-size: 16px; }
   .gr-ex-actions .btn { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ==================== LEVEL-FIRST HUB & C1 ACCENT ==================== */
+.level-c1 {
+  background: #5b3a7d;
+}
+.level-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0.55rem;
+}
+.level-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: #f1f5fb;
+  color: var(--primary);
+  border: 1px solid #dbe4f0;
+}
+.level-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+@media (max-width: 720px) {
+  .level-hub-grid { grid-template-columns: 1fr; gap: var(--space-md); }
+}
+.hub-mode-card .level-badge {
+  width: auto;
+  min-width: auto;
+  padding: 0.35rem 0.85rem;
+  white-space: nowrap;
+}
+.hub-card-disabled {
+  cursor: default;
+  opacity: 0.85;
+  background: #f8fafd;
+}
+.hub-card-disabled:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+.soon-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #ede9fe;
+  color: #5b3a7d;
+}
+.section-bar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
