@@ -48,6 +48,24 @@ service cloud.firestore {
         && request.resource.data.status == 'new';
       allow read, update, delete: if false;
     }
+    // ---- Telegram community signup (home page + sign-in screen) ----
+    // Anyone (signed in or not) may only CREATE a signup; nobody can read, change or delete them
+    // from the app (the owner reads them with admin access). No rate limit.
+    match /community/{docId} {
+      allow create: if request.resource.data.keys().hasOnly(['telegram', 'level', 'uid', 'email', 'displayName', 'source', 'createdAt'])
+        && request.resource.data.keys().hasAll(['telegram', 'level', 'uid', 'email', 'displayName', 'source', 'createdAt'])
+        && strLen(request.resource.data.telegram, 2, 80)
+        && request.resource.data.telegram.matches('@[^\\s@][^\\s]*')
+        && request.resource.data.level in ['', 'A1', 'A2', 'B1', 'B2', 'C1']
+        && request.resource.data.source in ['home', 'login']
+        && request.resource.data.createdAt == request.time
+        && (request.auth == null
+          ? (request.resource.data.uid == '' && request.resource.data.email == '' && request.resource.data.displayName == '')
+          : (request.resource.data.uid == request.auth.uid
+             && request.resource.data.email == request.auth.token.get('email', '')
+             && strLen(request.resource.data.displayName, 0, 120)));
+      allow read, update, delete: if false;
+    }
     // Everything else is denied.
     match /{document=**} {
       allow read, write: if false;

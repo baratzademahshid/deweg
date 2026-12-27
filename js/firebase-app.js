@@ -164,6 +164,16 @@ function startLocalMode() {
       return { ok: true, local: true };
     }
   };
+  window.DEwegCommunity = {
+    submit: async (d) => {
+      const KEY = 'deweg:community:local';
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { list = []; }
+      list.push({ ...d, createdAt: Date.now(), local: true });
+      try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+      return { ok: true, local: true };
+    }
+  };
   window.A1App.startApp(saved ? saved.state : null);
   showApp();
 }
@@ -335,6 +345,34 @@ async function startFirebaseMode() {
     }
   };
 
+  // ---- Telegram community signup (home page + sign-in screen) ----
+  // community/{autoId}: create-only, also for visitors who are not signed in (see firestore.rules).
+  window.DEwegCommunity = {
+    submit: async (d) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, error: 'network' };
+      const user = auth.currentUser;
+      const ref = doc(collection(db, 'community'));
+      const write = setDoc(ref, {
+        telegram: d.telegram, level: d.level || '',
+        uid: user ? user.uid : '', email: (user && user.email) || '',
+        displayName: user ? String(user.displayName || '').slice(0, 120) : '',
+        source: d.source === 'login' ? 'login' : 'home',
+        createdAt: serverTimestamp()
+      });
+      let timer;
+      try {
+        await Promise.race([write, new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), REQUEST_TIMEOUT_MS); })]);
+        return { ok: true, id: ref.id };
+      } catch (e) {
+        console.warn('Community save failed', e);
+        const code = (e && e.code) || '';
+        if (code === 'permission-denied') return { ok: false, error: 'invalid' };
+        if (code === 'timeout' || code === 'unavailable' || code === 'deadline-exceeded') return { ok: false, error: 'network' };
+        return { ok: false, error: 'unknown' };
+      } finally { clearTimeout(timer); }
+    }
+  };
+
   async function onSignedIn(user) {
     setStatus('در حال بارگذاری پیشرفت…');
     const ref = doc(db, 'users', user.uid);
@@ -414,7 +452,12 @@ const params = new URLSearchParams(location.search);
 if (params.get('local') === '1') {
   startLocalMode();
 } else {
-  if (inApp) showInAppNotice(inApp);
+  if (inApp) {
+    showInAppNotice(inApp);
+    // Google sign-in is blocked in in-app browsers (e.g. X), so put the community signup first there.
+    const community = $('community-login');
+    if (community) loginScreen.prepend(community);
+  }
   startFirebaseMode().catch((e) => {
     console.error(e);
     setStatus('خطای غیرمنتظره در راه‌اندازی. صفحه را دوباره باز کن.', true);
