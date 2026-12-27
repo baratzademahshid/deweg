@@ -24,11 +24,10 @@
   }
 
   // The same banner sits above the level cards on home and above the two tiles on each level hub
-  // (both are in index.html). On a level hub the form opens with that level pre-selected.
+  // (both are in index.html). The level is never pre-selected: the learner may be browsing a level
+  // that is not their own, so they choose it themselves.
   function buildCard() {
-    document.querySelectorAll('.request-open-btn').forEach((btn) => {
-      btn.onclick = () => openForm(btn.id === 'request-open-btn-hub' && typeof currentLevel !== 'undefined' ? String(currentLevel).toUpperCase() : null);
-    });
+    document.querySelectorAll('.request-open-btn').forEach((btn) => { btn.onclick = () => openForm(); });
   }
 
   function buildDialog() {
@@ -96,16 +95,12 @@
   }
 
   let lastFocus = null;
-  function openForm(presetLevel) {
+  function openForm() {
     if (!$('request-dialog')) buildDialog();
     lastFocus = document.activeElement;
     const form = $('req-form');
     form.classList.remove('hidden'); $('req-done').classList.add('hidden');
     $('re-form').textContent = '';
-    if (presetLevel && OPTS.level.some(([v]) => v === presetLevel)) {
-      const radio = form.querySelector(`input[name="level"][value="${presetLevel}"]`);
-      if (radio) radio.checked = true;
-    }
     const nameIn = $('rf-name-in');
     if (!nameIn.value) {
       const d = window.DEwegRequests && window.DEwegRequests.defaultName();
