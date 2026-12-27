@@ -353,7 +353,7 @@ async function startFirebaseMode() {
       const user = auth.currentUser;
       const ref = doc(collection(db, 'community'));
       const write = setDoc(ref, {
-        telegram: d.telegram, level: d.level || '',
+        telegram: d.telegram, level: d.level,
         uid: user ? user.uid : '', email: (user && user.email) || '',
         displayName: user ? String(user.displayName || '').slice(0, 120) : '',
         source: d.source === 'login' ? 'login' : 'home',

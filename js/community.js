@@ -2,7 +2,7 @@
 // Saving is done by window.DEwegCommunity (js/firebase-app.js): Firestore community/{id} in normal mode,
 // localStorage in ?local=1 test mode.
 (function () {
-  const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+  const LEVELS = ['از صفر', 'A1', 'A2', 'B1', 'B2', 'C1'];
   const MAX = 80;
   const ERR = {
     network: 'اتصال اینترنت برقرار نیست یا خیلی کند است. چند لحظه بعد دوباره امتحان کن.',
@@ -39,9 +39,9 @@
               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="${MAX}" placeholder="@username" required>
           </div>
           <div class="community-field">
-            <span class="community-label" id="community-${source}-lv">سطح فعلی <span class="community-opt">(اختیاری)</span></span>
-            <div class="community-levels" role="group" aria-labelledby="community-${source}-lv">
-              ${LEVELS.map((l) => `<button type="button" class="community-level" data-level="${l}" dir="ltr" aria-pressed="false">${l}</button>`).join('')}
+            <span class="community-label" id="community-${source}-lv">سطح فعلی</span>
+            <div class="community-levels" role="radiogroup" aria-required="true" aria-labelledby="community-${source}-lv">
+              ${LEVELS.map((l) => `<button type="button" class="community-level" data-level="${l}" dir="${/^[A-C]/.test(l) ? 'ltr' : 'rtl'}" role="radio" aria-checked="false">${l}</button>`).join('')}
             </div>
           </div>
           <button type="submit" class="btn btn-primary community-btn">ثبت آیدی برای عضویت</button>
@@ -59,18 +59,25 @@
     const btn = card.querySelector('.community-btn');
     const done = card.querySelector('.community-done');
     const pills = [...card.querySelectorAll('.community-level')];
+    const group = card.querySelector('.community-levels');
     let level = '';
     const setLevel = (l) => {
       level = l;
-      pills.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.level === l)));
+      pills.forEach((p) => p.setAttribute('aria-checked', String(p.dataset.level === l)));
+      group.classList.remove('has-error');
     };
-    pills.forEach((p) => { p.onclick = () => setLevel(level === p.dataset.level ? '' : p.dataset.level); });
+    pills.forEach((p) => {
+      p.onclick = () => {
+        if (group.classList.contains('has-error')) err.textContent = '';
+        setLevel(p.dataset.level);
+      };
+    });
     const fail = (msg, onInput) => {
       err.textContent = msg;
       input.classList.toggle('has-error', !!onInput);
       if (onInput) input.focus({ preventScroll: true });
     };
-    input.addEventListener('input', () => { err.textContent = ''; input.classList.remove('has-error'); });
+    input.addEventListener('input', () => { err.textContent = ''; input.classList.remove('has-error'); group.classList.remove('has-error'); });
     input.addEventListener('blur', () => {
       const v = normalize(input.value);
       if (v && !/\s/.test(v) && v.length <= MAX) input.value = v;
@@ -85,6 +92,13 @@
       if (/\s/.test(telegram)) return fail('آیدی تلگرام فاصله ندارد؛ مثل @username بنویسش.', true);
       if (telegram.length > MAX) return fail('این آیدی خیلی طولانی است.', true);
       input.value = telegram;
+      input.classList.remove('has-error');
+      if (!LEVELS.includes(level)) {
+        fail('لطفاً سطحت را انتخاب کن.', false);
+        group.classList.add('has-error');
+        pills[0].focus({ preventScroll: true });
+        return;
+      }
       btn.disabled = true; btn.textContent = 'در حال ثبت…';
       let res;
       try {

@@ -1692,16 +1692,18 @@ body.req-open { overflow: hidden; }
 .community-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); }
 .community-field { flex: 1 1 220px; min-width: 0; }
 .community-label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--on-surface); margin-bottom: 0.25rem; }
-.community-opt { font-weight: 400; color: var(--on-surface-variant); }
 .community-input { font-family: var(--font-body); font-size: 16px; background: #fff; text-align: left; }
 .community-levels { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .community-level { font-family: var(--font-body); flex: 1 0 44px; max-width: 72px; min-height: 40px; padding: 0.25rem 0.5rem; border-radius: 999px; border: 1px solid var(--outline, #cbd5e1); background: #fff; color: var(--on-surface); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
-.community-level[aria-pressed="true"] { color: #fff; border-color: transparent; }
-.community-level[data-level="A1"][aria-pressed="true"] { background: #2e6b46; }
-.community-level[data-level="A2"][aria-pressed="true"] { background: #1f7a6d; }
-.community-level[data-level="B1"][aria-pressed="true"] { background: #245f8c; }
-.community-level[data-level="B2"][aria-pressed="true"] { background: #173459; }
-.community-level[data-level="C1"][aria-pressed="true"] { background: #5b3a7d; }
+.community-level[aria-checked="true"] { color: #fff; border-color: transparent; }
+.community-level[data-level="از صفر"] { white-space: nowrap; }
+.community-level[data-level="از صفر"][aria-checked="true"] { background: #6b5a3e; }
+.community-level[data-level="A1"][aria-checked="true"] { background: #2e6b46; }
+.community-level[data-level="A2"][aria-checked="true"] { background: #1f7a6d; }
+.community-level[data-level="B1"][aria-checked="true"] { background: #245f8c; }
+.community-level[data-level="B2"][aria-checked="true"] { background: #173459; }
+.community-level[data-level="C1"][aria-checked="true"] { background: #5b3a7d; }
+.community-levels.has-error .community-level { border-color: var(--art-die, #c62828); }
 .community-btn { flex: 0 0 auto; }
 .community-login .community-level { max-width: none; }
 .community-login .community-field, .community-login .community-btn { flex: 1 1 100%; justify-content: center; }
@@ -1718,5 +1720,7 @@ body.req-open { overflow: hidden; }
   .community-card { padding: var(--space-sm) var(--space-md) var(--space-md); margin-bottom: var(--space-md); }
   .community-login { margin-bottom: 0; }
   .community-field, .community-btn { flex: 1 1 100%; justify-content: center; }
-  .community-level { min-height: 36px; max-width: none; }
+  .community-levels { gap: 0.3rem; }
+  .community-level { min-height: 36px; flex: 1 0 40px; padding: 0.25rem 0.3rem; max-width: none; }
+  .community-level[data-level="از صفر"] { flex: 1.4 0 54px; }
 }
