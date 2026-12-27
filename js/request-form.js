@@ -23,19 +23,12 @@
     </fieldset>`;
   }
 
+  // The same banner sits above the level cards on home and above the two tiles on each level hub
+  // (both are in index.html). On a level hub the form opens with that level pre-selected.
   function buildCard() {
-    const picker = $('view-picker');
-    if (!picker || $('request-card')) return;
-    const card = document.createElement('section');
-    card.id = 'request-card';
-    card.className = 'panel request-card';
-    card.innerHTML = `<div class="request-card-text">
-        <span class="request-card-emoji" aria-hidden="true">🎓</span>
-        <p>برای سلف‌استادی به مشاوره نیاز داری یا کلاس خصوصی آلمانی می‌خوای؟ درخواستت رو ثبت کن.</p>
-      </div>
-      <button type="button" class="btn btn-primary request-card-btn" id="request-open-btn">ثبت درخواست</button>`;
-    picker.appendChild(card);
-    $('request-open-btn').onclick = openForm;
+    document.querySelectorAll('.request-open-btn').forEach((btn) => {
+      btn.onclick = () => openForm(btn.id === 'request-open-btn-hub' && typeof currentLevel !== 'undefined' ? String(currentLevel).toUpperCase() : null);
+    });
   }
 
   function buildDialog() {
@@ -103,12 +96,16 @@
   }
 
   let lastFocus = null;
-  function openForm() {
+  function openForm(presetLevel) {
     if (!$('request-dialog')) buildDialog();
     lastFocus = document.activeElement;
     const form = $('req-form');
     form.classList.remove('hidden'); $('req-done').classList.add('hidden');
     $('re-form').textContent = '';
+    if (presetLevel && OPTS.level.some(([v]) => v === presetLevel)) {
+      const radio = form.querySelector(`input[name="level"][value="${presetLevel}"]`);
+      if (radio) radio.checked = true;
+    }
     const nameIn = $('rf-name-in');
     if (!nameIn.value) {
       const d = window.DEwegRequests && window.DEwegRequests.defaultName();

@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -91,6 +91,13 @@
         <h2 class="section-title">کدام سطح را می‌خوانی؟</h2>
         <p class="hero-note">ابتدا سطح خود را انتخاب کن، سپس بین فلش‌کارت واژگان و گرامر تعاملی انتخاب کن. پیشرفت هر بخش جدا ذخیره می‌شود.</p>
       </section>
+      <section id="request-card" class="panel request-card request-card-top">
+        <div class="request-card-text">
+          <span class="request-card-emoji" aria-hidden="true">🎓</span>
+          <p>برای سلف‌استادی به مشاوره نیاز داری یا کلاس خصوصی آلمانی می‌خوای؟ درخواستت رو ثبت کن.</p>
+        </div>
+        <button type="button" class="btn btn-primary request-card-btn request-open-btn" id="request-open-btn">ثبت درخواست</button>
+      </section>
       <div id="picker-grid" class="picker-grid"></div>
     </div>
 
@@ -106,7 +113,14 @@
         </div>
         <button type="button" class="btn btn-white" onclick="goPicker()">← همه‌ی سطوح</button>
       </section>
-      <div id="level-hub-grid" class="level-hub-grid" style="margin-top: var(--space-lg);"></div>
+      <section id="request-card-hub" class="panel request-card request-card-top">
+        <div class="request-card-text">
+          <span class="request-card-emoji" aria-hidden="true">🎓</span>
+          <p>برای سلف‌استادی به مشاوره نیاز داری یا کلاس خصوصی آلمانی می‌خوای؟ درخواستت رو ثبت کن.</p>
+        </div>
+        <button type="button" class="btn btn-primary request-card-btn request-open-btn" id="request-open-btn-hub">ثبت درخواست</button>
+      </section>
+      <div id="level-hub-grid" class="level-hub-grid" style="margin-top: var(--space-md);"></div>
     </div>
 
     <!-- VOCAB SECTION HOME -->
@@ -300,14 +314,14 @@
   </main>
   </div>
 
-  <script src="js/words.js?v=17"></script>
-  <script src="js/words-a2.js?v=17"></script>
-  <script src="js/words-b1.js?v=17"></script>
-  <script src="js/words-b2.js?v=17"></script>
-  <script src="js/app.js?v=17"></script>
-  <script src="js/grammar.js?v=17"></script>
-  <script src="js/request-form.js?v=17"></script>
-  <script type="module" src="js/firebase-app.js?v=17"></script>
+  <script src="js/words.js?v=18"></script>
+  <script src="js/words-a2.js?v=18"></script>
+  <script src="js/words-b1.js?v=18"></script>
+  <script src="js/words-b2.js?v=18"></script>
+  <script src="js/app.js?v=18"></script>
+  <script src="js/grammar.js?v=18"></script>
+  <script src="js/request-form.js?v=18"></script>
+  <script type="module" src="js/firebase-app.js?v=18"></script>
   <script>
     // Service worker: check for a new version on every open/resume and reload once when it takes over,
     // so phones and home-screen apps never keep running an old build.

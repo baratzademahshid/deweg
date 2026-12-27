@@ -1668,3 +1668,14 @@ body.req-open { overflow: hidden; }
   flex-wrap: wrap;
   gap: var(--space-xs);
 }
+
+/* Consultation banner placed above the level cards (home) and above the tiles (level hub) */
+.request-card.request-card-top { margin-top: 0; margin-bottom: var(--space-lg); padding: var(--space-md) var(--space-lg); }
+#view-level-hub .request-card-top { margin-top: var(--space-lg); margin-bottom: 0; }
+@media (max-width: 560px) {
+  .request-card.request-card-top { padding: var(--space-sm) var(--space-md); gap: var(--space-sm); }
+  .request-card-top .request-card-text { gap: var(--space-sm); flex-basis: 100%; }
+  .request-card-top .request-card-text p { font-size: 0.95rem; line-height: 1.8; }
+  .request-card-top .request-card-emoji { font-size: 1.6rem; }
+  .request-card-top .request-card-btn { width: auto; margin-inline-start: auto; padding-inline: var(--space-lg); }
+}
