@@ -28,7 +28,7 @@
         <span class="community-emoji" aria-hidden="true">💬</span>
         <div>
           <h2 id="community-${source}-title" class="community-title">کامیونیتی آلمانی‌خوان‌های DEweg</h2>
-          <p class="community-sub">گروه‌های مطالعه، مکالمه‌های موضوعی، مرور و آمادگی آزمون — آیدی تلگرامت رو بذار تا ادت کنیم.</p>
+          <p class="community-sub">گروه‌های مطالعه، مکالمه‌های موضوعی باحال، مرور و جمع‌بندی، آمادگی آزمون، ایونت‌های تجربه‌محور به زبان آلمانی و … — آیدی تلگرامت رو بذار تا ادت کنیم.</p>
         </div>
       </div>
       <form class="community-form" novalidate>
