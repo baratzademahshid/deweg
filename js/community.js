@@ -68,6 +68,7 @@
     };
     pills.forEach((p) => {
       p.onclick = () => {
+        if (submitted && !submitting) unlock();
         if (group.classList.contains('has-error')) err.textContent = '';
         setLevel(p.dataset.level);
       };
@@ -77,15 +78,26 @@
       input.classList.toggle('has-error', !!onInput);
       if (onInput) input.focus({ preventScroll: true });
     };
-    input.addEventListener('input', () => { err.textContent = ''; input.classList.remove('has-error'); group.classList.remove('has-error'); });
+    input.addEventListener('input', () => { if (submitted && !submitting) unlock(); err.textContent = ''; input.classList.remove('has-error'); group.classList.remove('has-error'); });
     input.addEventListener('blur', () => {
       const v = normalize(input.value);
       if (v && !/\s/.test(v) && v.length <= MAX) input.value = v;
     });
 
+    // In-flight guard against accidental double-clicks / rapid repeat submits of the same submission.
+    // No rate limit: after an error the form unlocks right away, and after a success it unlocks again
+    // when the user starts another signup ("ثبت آیدی دیگر") or edits the Telegram ID or the level.
+    let submitting = false;
+    let submitted = false;
+    const unlock = () => {
+      submitting = false;
+      submitted = false;
+      btn.disabled = false;
+      btn.textContent = 'ثبت آیدی برای عضویت';
+    };
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (btn.disabled) return;
+      if (submitting || submitted || btn.disabled) return;
       err.textContent = '';
       const telegram = normalize(input.value);
       if (!telegram) return fail('آیدی تلگرامت رو بنویس.', true);
@@ -99,6 +111,7 @@
         pills[0].focus({ preventScroll: true });
         return;
       }
+      submitting = true;
       btn.disabled = true; btn.textContent = 'در حال ثبت…';
       let res;
       try {
@@ -106,18 +119,21 @@
         for (let i = 0; i < 40 && !window.DEwegCommunity; i++) await new Promise((r) => setTimeout(r, 250));
         res = window.DEwegCommunity ? await window.DEwegCommunity.submit({ telegram, level, source }) : { ok: false, error: 'network' };
       } catch (ex) { console.warn(ex); res = { ok: false, error: 'unknown' }; }
-      btn.disabled = false; btn.textContent = 'ثبت آیدی برای عضویت';
+      submitting = false;
       if (res && res.ok) {
+        submitted = true; // button stays disabled until the user changes something or starts another signup
         form.classList.add('hidden');
         done.classList.remove('hidden');
         input.value = '';
         setLevel('');
       } else {
+        unlock();
         fail(ERR[(res && res.error) || 'unknown'] || ERR.unknown, false);
       }
     });
 
     card.querySelector('.community-again').onclick = () => {
+      unlock();
       done.classList.add('hidden');
       form.classList.remove('hidden');
       input.focus({ preventScroll: true });
