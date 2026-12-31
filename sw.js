@@ -1,9 +1,9 @@
 // DEweg service worker: offline app shell.
 // HTML and own files: network-first (so updates arrive immediately), cache as offline fallback.
 // Firebase SDK files + Google Fonts: cache-first. Firebase/Google API calls are never cached.
-const VERSION = 'deweg-v23';
+const VERSION = 'deweg-v24';
 const SHELL = [
-  './', './index.html', './css/style.css?v=23', './js/words.js?v=23', './js/words-a2.js?v=23', './js/words-b1.js?v=23', './js/words-b2.js?v=23', './js/app.js?v=23', './js/grammar.js?v=23', './js/request-form.js?v=23', './js/community.js?v=23', './js/firebase-app.js?v=23',
+  './', './index.html', './css/style.css?v=24', './js/words.js?v=24', './js/words-a2.js?v=24', './js/words-b1.js?v=24', './js/words-b2.js?v=24', './js/app.js?v=24', './js/grammar.js?v=24', './js/request-form.js?v=24', './js/community.js?v=24', './js/firebase-app.js?v=24',
   './firebase-config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];

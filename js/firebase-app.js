@@ -82,7 +82,7 @@ function isPlaceholderConfig(cfg) {
 // ---------------- In-app browsers (X/Twitter, Instagram, Telegram, …) ----------------
 // Google blocks sign-in inside app webviews, and Firebase's redirect flow loses its state there
 // ("missing initial state"). Detect them and ask the user to open the page in Safari/Chrome.
-const APP_URL = 'https://baratzademahshid.github.io/deweg/';
+const APP_URL = 'https://deweg.ir/';
 function detectInApp() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
