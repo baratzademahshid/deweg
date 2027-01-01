@@ -30,11 +30,11 @@
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="preload" href="../fonts/vazirmatn-arabic.woff2?v=33" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="../fonts/vazirmatn-latin.woff2?v=33" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/vazirmatn-arabic.woff2?v=34" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/vazirmatn-latin.woff2?v=34" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="modulepreload" href="firebase-config.js?v=33">
-  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="modulepreload" href="firebase-config.js?v=34">
+  <link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -315,8 +315,8 @@
   </main>
   </div>
 
-  <script defer src="js/app.js?v=33"></script>
-  <script defer src="js/grammar.js?v=33"></script>
+  <script defer src="js/app.js?v=34"></script>
+  <script defer src="js/grammar.js?v=34"></script>
   <script>
     // Forms are not needed for the first screen: load them after the first paint.
     (function () {
@@ -324,7 +324,7 @@
       function loadForms() {
         if (started) return;
         started = true;
-        ['js/request-form.js?v=33', 'js/community.js?v=33'].forEach(function (src) {
+        ['js/request-form.js?v=34', 'js/community.js?v=34'].forEach(function (src) {
           const script = document.createElement('script');
           script.src = src;
           script.async = true;
@@ -337,7 +337,7 @@
       });
     })();
   </script>
-  <script type="module" src="js/firebase-app.js?v=33"></script>
+  <script type="module" src="js/firebase-app.js?v=34"></script>
   <script>
     // Service worker: check for a new version on every open/resume and reload once when it takes over,
     // so phones and home-screen apps never keep running an old build.

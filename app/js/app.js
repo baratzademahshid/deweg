@@ -36,7 +36,7 @@ function isVocabId(key, id) {
 
 const VOCAB_LOADERS = {
   a1: {
-    src: 'js/words.js?v=33',
+    src: 'js/words.js?v=34',
     build() {
       A1_WORDS = RAW_WORDS.trim().split('\n').map((line, idx) => {
         const p = line.split('|');
@@ -53,7 +53,7 @@ const VOCAB_LOADERS = {
     }
   },
   a2: {
-    src: 'js/words-a2.js?v=33',
+    src: 'js/words-a2.js?v=34',
     build() {
       A2_WORDS = A2_ROWS.map((r, i) => ({
         id: `a2-${String(i + 1).padStart(4, '0')}`, sec: 'a2', group: r[0], theme: r[1],
@@ -65,7 +65,7 @@ const VOCAB_LOADERS = {
     }
   },
   b1: {
-    src: 'js/words-b1.js?v=33',
+    src: 'js/words-b1.js?v=34',
     build() {
       B1_WORDS = B1_ROWS.map((r, i) => ({
         id: `b1-${String(i + 1).padStart(4, '0')}`, sec: 'b1', group: r[0], theme: r[1] || null,
@@ -77,7 +77,7 @@ const VOCAB_LOADERS = {
     }
   },
   b2: {
-    src: 'js/words-b2.js?v=33',
+    src: 'js/words-b2.js?v=34',
     build() {
       B2_LEKTIONEN.forEach(l => l.themes.forEach(t => { B2_THEME_TITLES[t.key] = t.title; }));
       B2_WORDS = (() => {
