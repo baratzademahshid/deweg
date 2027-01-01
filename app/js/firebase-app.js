@@ -133,7 +133,7 @@ function showInAppNotice(info) {
     <p class="inapp-text">${where} اجازه‌ی ورود با گوگل نمی‌دهد.</p>
     <ol class="inapp-steps">${steps.map((x) => `<li>${x}</li>`).join('')}<li>یا لینک را کپی کن و در Safari یا Chrome باز کن.</li></ol>
     <div class="inapp-link-row">
-      <input id="inapp-link" class="inapp-link" dir="ltr" readonly value="${APP_URL}" aria-label="لینک DEweg">
+      <input id="inapp-link" class="inapp-link" dir="ltr" readonly value="${APP_URL}" aria-label="لینک DEWeg">
       <button type="button" id="inapp-copy" class="btn btn-primary">📋 کپی لینک</button>
     </div>
     ${info.isAndroid ? `<a class="btn btn-white inapp-chrome" href="intent://${APP_URL.replace(/^https:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(APP_URL)};end">باز کردن در Chrome</a>` : ''}`;

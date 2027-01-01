@@ -480,9 +480,9 @@ function updateHeader() {
   const rb = document.getElementById('header-review-btn');
   if (rb) rb.classList.toggle('hidden', onPicker || onHub || onGrammar);
   if (onPicker) {
-    setText('brand-subtitle', 'اپ مطالعه زبان آلمانی · سطوح A1 تا C1');
+    setText('brand-subtitle', 'اپ سلف‌استادی زبان آلمانی · سطوح A1 تا C1');
   } else if (onHub && LEVEL_META[currentLevel]) {
-    setText('brand-subtitle', `اپ مطالعه زبان آلمانی · ${LEVEL_META[currentLevel].title}`);
+    setText('brand-subtitle', `اپ سلف‌استادی زبان آلمانی · ${LEVEL_META[currentLevel].title}`);
   } else if (onGrammar && typeof GRAMMAR_LEVELS !== 'undefined' && GRAMMAR_LEVELS[currentGrammarLevel]) {
     setText('brand-subtitle', `${GRAMMAR_LEVELS[currentGrammarLevel].title} · Grammatik aktiv`);
   } else {
