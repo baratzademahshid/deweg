@@ -2,10 +2,10 @@
 // Versioned assets: cache-first (a new release changes ?v=). HTML and other files: network-first.
 // Vocabulary files are cached on demand when the user opens a level.
 // Firebase SDK files + Google Fonts: cache-first. Firebase/Google API calls are never cached.
-const VERSION = 'deweg-v31';
+const VERSION = 'deweg-v32';
 const SHELL = [
-  './', './index.html', './css/style.css?v=31', './js/app.js?v=31', './js/grammar.js?v=31', './js/request-form.js?v=31', './js/community.js?v=31', './js/firebase-app.js?v=31',
-  './firebase-config.js?v=31', '../fonts/vazirmatn-arabic.woff2?v=31', '../fonts/vazirmatn-latin.woff2?v=31', './manifest.webmanifest',
+  './', './index.html', './css/style.css?v=32', './js/app.js?v=32', './js/grammar.js?v=32', './js/request-form.js?v=32', './js/community.js?v=32', './js/firebase-app.js?v=32',
+  './firebase-config.js?v=32', '../fonts/vazirmatn-arabic.woff2?v=32', '../fonts/vazirmatn-latin.woff2?v=32', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];
 
@@ -23,7 +23,7 @@ self.addEventListener('activate', (e) => {
         const old = await caches.open('deweg-v26');
         const current = await caches.open(VERSION);
         for (const file of ['words.js', 'words-a2.js', 'words-b1.js', 'words-b2.js']) {
-          const target = new URL('./js/' + file + '?v=31', self.registration.scope).href;
+          const target = new URL('./js/' + file + '?v=32', self.registration.scope).href;
           const hit = await old.match(new URL('./js/' + file + '?v=26', self.registration.scope).href);
           if (hit && !(await current.match(target))) await current.put(target, hit);
         }
