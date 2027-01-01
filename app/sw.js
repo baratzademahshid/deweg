@@ -1,11 +1,12 @@
-// DEweg service worker: offline app shell.
+// DEWeg service worker: offline app shell.
 // Versioned assets: cache-first (a new release changes ?v=). HTML and other files: network-first.
 // Vocabulary files are cached on demand when the user opens a level.
-// Firebase SDK files + Google Fonts: cache-first. Firebase/Google API calls are never cached.
-const VERSION = 'deweg-v39';
+// Appwrite API calls are never cached.
+const VERSION = 'deweg-v40';
 const SHELL = [
-  './', './index.html', './css/style.css?v=39', './js/app.js?v=39', './js/grammar.js?v=39', './js/request-form.js?v=39', './js/community.js?v=39', './js/firebase-app.js?v=39',
-  './firebase-config.js?v=39', '../fonts/vazirmatn-arabic.woff2?v=39', '../fonts/vazirmatn-latin.woff2?v=39', './manifest.webmanifest',
+  './', './index.html', './css/style.css?v=40', './js/app.js?v=40', './js/grammar.js?v=40', './js/request-form.js?v=40', './js/community.js?v=40',
+  './js/appwrite.js?v=40', './js/appwrite-app.js?v=40',
+  '../fonts/vazirmatn-arabic.woff2?v=40', '../fonts/vazirmatn-latin.woff2?v=40', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];
 
@@ -16,14 +17,12 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    // The vocabulary files are unchanged since v26. Keep existing users' offline copies
-    // without downloading them again.
     if (keys.includes('deweg-v26')) {
       try {
         const old = await caches.open('deweg-v26');
         const current = await caches.open(VERSION);
         for (const file of ['words.js', 'words-a2.js', 'words-b1.js', 'words-b2.js']) {
-          const target = new URL('./js/' + file + '?v=39', self.registration.scope).href;
+          const target = new URL('./js/' + file + '?v=40', self.registration.scope).href;
           const hit = await old.match(new URL('./js/' + file + '?v=26', self.registration.scope).href);
           if (hit && !(await current.match(target))) await current.put(target, hit);
         }
@@ -34,31 +33,13 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-function isStaticCdn(url) {
-  return (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) ||
-         url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-}
-
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Cross-origin: only cache the Firebase SDK and fonts; let everything else (auth, Firestore, APIs) go straight to network.
-  if (url.origin !== self.location.origin) {
-    if (!isStaticCdn(url)) return;
-    e.respondWith(caches.open(VERSION).then(async (c) => {
-      const hit = await c.match(req);
-      if (hit) return hit;
-      const res = await fetch(req);
-      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
-      return res;
-    }));
-    return;
-  }
-
-  // Firebase auth helper pages are never cached.
-  if (url.pathname.includes('/__/')) return;
+  // Cross-origin (Appwrite API, OAuth, etc.): always go straight to network.
+  if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     e.respondWith(
@@ -95,6 +76,6 @@ self.addEventListener('fetch', (e) => {
     fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })))
+    }).catch(() => caches.match(req))
   );
 });

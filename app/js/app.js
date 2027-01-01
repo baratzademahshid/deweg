@@ -1,7 +1,7 @@
 // DEweg app logic: four sections (A1, A2, B1, B2), shared spaced-repetition engine.
 // Data: THEMES + RAW_WORDS (js/words.js, A1), A2_THEMES + A2_ROWS (js/words-a2.js),
 // B1_THEMES + B1_ROWS (js/words-b1.js) and B2_LEKTIONEN + B2_ROWS (js/words-b2.js).
-// Progress is one object { v:2, lastSection, a1:{...}, a2:{...}, b1:{...}, b2:{...} } saved by js/firebase-app.js
+// Progress is one object { v:2, lastSection, a1:{...}, a2:{...}, b1:{...}, b2:{...} } saved by js/appwrite-app.js
 // to Firestore users/{uid}. Word IDs are stable: A1 = line number in RAW_WORDS, A2 = a2-<pos 4 digits>,
 // B1 = b1-<pos 4 digits>, B2 = b2-L<n>-<pos>.
 
@@ -36,7 +36,7 @@ function isVocabId(key, id) {
 
 const VOCAB_LOADERS = {
   a1: {
-    src: 'js/words.js?v=39',
+    src: 'js/words.js?v=40',
     build() {
       A1_WORDS = RAW_WORDS.trim().split('\n').map((line, idx) => {
         const p = line.split('|');
@@ -53,7 +53,7 @@ const VOCAB_LOADERS = {
     }
   },
   a2: {
-    src: 'js/words-a2.js?v=39',
+    src: 'js/words-a2.js?v=40',
     build() {
       A2_WORDS = A2_ROWS.map((r, i) => ({
         id: `a2-${String(i + 1).padStart(4, '0')}`, sec: 'a2', group: r[0], theme: r[1],
@@ -65,7 +65,7 @@ const VOCAB_LOADERS = {
     }
   },
   b1: {
-    src: 'js/words-b1.js?v=39',
+    src: 'js/words-b1.js?v=40',
     build() {
       B1_WORDS = B1_ROWS.map((r, i) => ({
         id: `b1-${String(i + 1).padStart(4, '0')}`, sec: 'b1', group: r[0], theme: r[1] || null,
@@ -77,7 +77,7 @@ const VOCAB_LOADERS = {
     }
   },
   b2: {
-    src: 'js/words-b2.js?v=39',
+    src: 'js/words-b2.js?v=40',
     build() {
       B2_LEKTIONEN.forEach(l => l.themes.forEach(t => { B2_THEME_TITLES[t.key] = t.title; }));
       B2_WORDS = (() => {
@@ -1265,7 +1265,7 @@ function nextQuizQuestion() {
   renderQuiz();
 }
 
-// ---------------- Entry points (used by js/firebase-app.js) ----------------
+// ---------------- Entry points (used by js/appwrite-app.js) ----------------
 function startApp(saved) {
   navigationToken++;
   hideVocabLoading();

@@ -10,7 +10,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     try {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith('deweg-') && k !== 'deweg-v39').map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k.startsWith('deweg-') && k !== 'deweg-v40').map((k) => caches.delete(k)));
     } catch (e) { /* ignore */ }
     try { await self.registration.unregister(); } catch (e) { /* ignore */ }
     try {
