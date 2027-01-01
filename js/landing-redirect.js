@@ -1,4 +1,4 @@
-// Landing (deweg.ir/): send people who already use the app straight to /app/,
+// Landing (site root): send people who already use the app straight to app/,
 // and retire the old root-scope service worker (deweg v24 and earlier).
 (function () {
   var html = document.documentElement;
@@ -6,7 +6,8 @@
 
   function appUrl() {
     // Keep query and hash (e.g. ?local=1) so old links keep working.
-    return '/app/' + location.search + location.hash;
+    // Relative to the landing directory, so it works at /deweg/ (github.io) and at a domain root.
+    return new URL('app/' + location.search + location.hash, location.href).href;
   }
   function go() {
     if (redirected) return;
@@ -79,20 +80,23 @@
     };
   }
 
-  // Old service worker lived at /sw.js with scope /. The replacement /sw.js cleans up by itself;
+  // Old service worker lived at the site root (sw.js, scope = the landing directory:
+  // /deweg/ on github.io, / on a custom domain). The replacement sw.js cleans up by itself;
   // this is a safety net in case the browser has not updated it yet.
   function retireRootServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
+    // Scope of the old site-root worker = directory of this landing page.
+    var siteRoot = new URL('.', document.baseURI).pathname;
     navigator.serviceWorker.getRegistrations().then(function (regs) {
       regs.forEach(function (reg) {
         try {
-          if (new URL(reg.scope).pathname === '/') reg.unregister();
+          if (new URL(reg.scope).pathname === siteRoot) reg.unregister();
         } catch (e) {}
       });
     }).catch(function () {});
     if (window.caches && caches.keys) {
       caches.keys().then(function (keys) {
-        keys.forEach(function (k) { if (k.indexOf('deweg-') === 0 && k !== 'deweg-v28') caches.delete(k); });
+        keys.forEach(function (k) { if (k.indexOf('deweg-') === 0 && k !== 'deweg-v29') caches.delete(k); });
       }).catch(function () {});
     }
   }

@@ -2,7 +2,7 @@
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
-import { firebaseConfig } from '../firebase-config.js?v=28';
+import { firebaseConfig } from '../firebase-config.js?v=29';
 
 const SDK_VERSION = '10.14.1';
 const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
@@ -82,7 +82,7 @@ function isPlaceholderConfig(cfg) {
 // ---------------- In-app browsers (X/Twitter, Instagram, Telegram, …) ----------------
 // Google blocks sign-in inside app webviews, and Firebase's redirect flow loses its state there
 // ("missing initial state"). Detect them and ask the user to open the page in Safari/Chrome.
-const APP_URL = 'https://deweg.ir/app/';
+const APP_URL = 'https://baratzademahshid.github.io/deweg/app/';
 function detectInApp() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);

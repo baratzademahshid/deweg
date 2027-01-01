@@ -11,30 +11,30 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>DEWeg – اپ سلف‌استادی زبان آلمانی</title>
-  <link rel="canonical" href="https://deweg.ir/app/">
+  <link rel="canonical" href="https://baratzademahshid.github.io/deweg/app/">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://deweg.ir/app/">
+  <meta property="og:url" content="https://baratzademahshid.github.io/deweg/app/">
   <meta property="og:site_name" content="DEWeg">
   <meta property="og:locale" content="fa_IR">
   <meta property="og:title" content="DEWeg – اپ سلف‌استادی زبان آلمانی">
   <meta property="og:description" content="فلش‌کارت واژگان Goethe و Sicher B2 + گرامر تعاملی Grammatik aktiv از A1 تا C1 برای فارسی‌زبان‌ها">
-  <meta property="og:image" content="https://deweg.ir/img/og-card.png">
+  <meta property="og:image" content="https://baratzademahshid.github.io/deweg/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="DEWeg – اپ سلف‌استادی زبان آلمانی (A1 تا C1)">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="DEWeg – اپ سلف‌استادی زبان آلمانی">
   <meta name="twitter:description" content="فلش‌کارت واژگان Goethe و Sicher B2 + گرامر تعاملی Grammatik aktiv از A1 تا C1 برای فارسی‌زبان‌ها">
-  <meta name="twitter:image" content="https://deweg.ir/img/og-card.png">
+  <meta name="twitter:image" content="https://baratzademahshid.github.io/deweg/img/og-card.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="preload" href="/fonts/vazirmatn-arabic.woff2?v=28" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/vazirmatn-latin.woff2?v=28" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/vazirmatn-arabic.woff2?v=29" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/vazirmatn-latin.woff2?v=29" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="modulepreload" href="firebase-config.js?v=28">
-  <link rel="stylesheet" href="css/style.css?v=28">
+  <link rel="modulepreload" href="firebase-config.js?v=29">
+  <link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -315,8 +315,8 @@
   </main>
   </div>
 
-  <script defer src="js/app.js?v=28"></script>
-  <script defer src="js/grammar.js?v=28"></script>
+  <script defer src="js/app.js?v=29"></script>
+  <script defer src="js/grammar.js?v=29"></script>
   <script>
     // Forms are not needed for the first screen: load them after the first paint.
     (function () {
@@ -324,7 +324,7 @@
       function loadForms() {
         if (started) return;
         started = true;
-        ['js/request-form.js?v=28', 'js/community.js?v=28'].forEach(function (src) {
+        ['js/request-form.js?v=29', 'js/community.js?v=29'].forEach(function (src) {
           const script = document.createElement('script');
           script.src = src;
           script.async = true;
@@ -337,7 +337,7 @@
       });
     })();
   </script>
-  <script type="module" src="js/firebase-app.js?v=28"></script>
+  <script type="module" src="js/firebase-app.js?v=29"></script>
   <script>
     // Service worker: check for a new version on every open/resume and reload once when it takes over,
     // so phones and home-screen apps never keep running an old build.
