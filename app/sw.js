@@ -2,15 +2,15 @@
 // Versioned assets: cache-first (a new release changes ?v=). HTML and other files: network-first.
 // Vocabulary files are cached on demand when the user opens a level.
 // Firebase SDK files + Google Fonts: cache-first. Firebase/Google API calls are never cached.
-const VERSION = 'deweg-v37';
+const VERSION = 'deweg-v38';
 const SHELL = [
-  './', './index.html', './css/style.css?v=37', './js/app.js?v=37', './js/grammar.js?v=37', './js/request-form.js?v=37', './js/community.js?v=37', './js/firebase-app.js?v=37',
-  './firebase-config.js?v=37', '../fonts/vazirmatn-arabic.woff2?v=37', '../fonts/vazirmatn-latin.woff2?v=37', './manifest.webmanifest',
+  './', './index.html', './css/style.css?v=38', './js/app.js?v=38', './js/grammar.js?v=38', './js/request-form.js?v=38', './js/community.js?v=38', './js/firebase-app.js?v=38',
+  './firebase-config.js?v=38', '../fonts/vazirmatn-arabic.woff2?v=38', '../fonts/vazirmatn-latin.woff2?v=38', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -23,7 +23,7 @@ self.addEventListener('activate', (e) => {
         const old = await caches.open('deweg-v26');
         const current = await caches.open(VERSION);
         for (const file of ['words.js', 'words-a2.js', 'words-b1.js', 'words-b2.js']) {
-          const target = new URL('./js/' + file + '?v=37', self.registration.scope).href;
+          const target = new URL('./js/' + file + '?v=38', self.registration.scope).href;
           const hit = await old.match(new URL('./js/' + file + '?v=26', self.registration.scope).href);
           if (hit && !(await current.match(target))) await current.put(target, hit);
         }
@@ -62,7 +62,8 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     e.respondWith(
-      fetch(req).then((res) => {
+      // Bypass the browser's HTTP cache (GitHub Pages sends max-age=600).
+      fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put('./index.html', copy));
         return res;

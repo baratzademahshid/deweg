@@ -2,7 +2,7 @@
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
-import { firebaseConfig } from '../firebase-config.js?v=37';
+import { firebaseConfig } from '../firebase-config.js?v=38';
 
 const SDK_VERSION = '10.14.1';
 const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
@@ -17,9 +17,20 @@ const appRoot = $('app-root');
 const loginBtn = $('google-login-btn');
 const statusEl = $('login-status');
 
-function setStatus(text, isError = false) {
+const APP_VERSION = 'v38';
+
+function setStatus(text, isError = false, errorCode = '') {
   statusEl.textContent = text || '';
   statusEl.classList.toggle('is-error', !!isError);
+  if (isError && errorCode) {
+    const detail = document.createElement('small');
+    detail.style.cssText = 'display:block;margin-top:4px;font-size:0.75rem;opacity:0.8;overflow-wrap:anywhere;';
+    const code = document.createElement('bdi');
+    code.dir = 'ltr';
+    code.textContent = errorCode + ' · ' + APP_VERSION;
+    detail.append('کد خطا: ', code);
+    statusEl.appendChild(detail);
+  }
 }
 function showLogin() {
   appRoot.classList.add('hidden');
@@ -207,7 +218,7 @@ async function startFirebaseMode() {
     ]);
   } catch (e) {
     console.error(e);
-    setStatus('بارگذاری سرویس ورود ممکن نشد. اتصال اینترنت را بررسی کن و صفحه را دوباره باز کن.', true);
+    setStatus('بارگذاری سرویس ورود ممکن نشد. اتصال اینترنت را بررسی کن و صفحه را دوباره باز کن.', true, 'sdk-load-failed');
     return;
   }
 
@@ -230,7 +241,7 @@ async function startFirebaseMode() {
     await setPersistence(auth, browserLocalPersistence).catch(() => {});
   } catch (e) {
     console.error(e);
-    setStatus('تنظیمات Firebase در firebase-config.js معتبر نیست.', true);
+    setStatus('تنظیمات Firebase در firebase-config.js معتبر نیست.', true, (e && e.code) || 'error');
     return;
   }
 
@@ -253,7 +264,7 @@ async function startFirebaseMode() {
         showInAppNotice();
       } else if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
         setStatus('در حال انتقال به صفحه‌ی ورود گوگل…');
-        try { await signInWithRedirect(auth, provider); return; } catch (e2) { setStatus(authErrorText(e2), true); }
+        try { await signInWithRedirect(auth, provider); return; } catch (e2) { setStatus(authErrorText(e2), true, (e2 && e2.code) || 'error'); }
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setStatus('');
       } else if (NOTICE_CODES.includes(code) && code !== 'auth/network-request-failed' && code !== 'auth/internal-error') {
@@ -261,7 +272,7 @@ async function startFirebaseMode() {
         showInAppNotice();
       } else {
         console.error(e);
-        setStatus(authErrorText(e), true);
+        setStatus(authErrorText(e), true, (e && e.code) || 'error');
       }
       loginBtn.disabled = false;
     }
@@ -275,7 +286,7 @@ async function startFirebaseMode() {
       setStatus('');
       showInAppNotice();
     } else {
-      setStatus(authErrorText(e), true);
+      setStatus(authErrorText(e), true, (e && e.code) || 'error');
     }
   });
 
@@ -460,6 +471,6 @@ if (params.get('local') === '1') {
   }
   startFirebaseMode().catch((e) => {
     console.error(e);
-    setStatus('خطای غیرمنتظره در راه‌اندازی. صفحه را دوباره باز کن.', true);
+    setStatus('خطای غیرمنتظره در راه‌اندازی. صفحه را دوباره باز کن.', true, (e && e.code) || 'error');
   });
 }
