@@ -2,7 +2,7 @@
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
-import { firebaseConfig } from '../firebase-config.js?v=36';
+import { firebaseConfig } from '../firebase-config.js?v=37';
 
 const SDK_VERSION = '10.14.1';
 const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
@@ -83,52 +83,26 @@ function isPlaceholderConfig(cfg) {
 // Google blocks sign-in inside app webviews, and Firebase's redirect flow loses its state there
 // ("missing initial state"). Detect them and ask the user to open the page in Safari/Chrome.
 const APP_URL = 'https://deweg.me/app/';
-const ANDROID_INTENT = `intent://${APP_URL.replace(/^https:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(APP_URL)};end`;
-
-// X (Twitter) and other apps can open links in their own embedded browser. On iOS that is often a
-// WKWebView whose UA has no "Safari/" token (X iOS adds "Twitter for iPhone"); on Android it is a
-// WebView whose UA contains "; wv)" (X Android adds "TwitterAndroid"). Google refuses OAuth there
-// (disallowed_useragent) and Firebase reports it as e.g. auth/network-request-failed.
-// iOS in-app browsers built on SFSafariViewController send the normal Safari UA and cannot be told
-// apart up front; those are caught afterwards by the error handling below.
 function detectInApp() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
   const standalone = navigator.standalone === true ||
-    (window.matchMedia && ['standalone', 'fullscreen', 'minimal-ui'].some((m) => window.matchMedia(`(display-mode: ${m})`).matches));
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   const apps = [
-    [/Twitter/i, 'توییتر (X)'],
-    [/Instagram/i, 'اینستاگرام'],
-    [/FBAN|FBAV|FB_IAB|FBIOS|FB4A|FB_FW/i, 'فیسبوک'],
-    [/Telegram/i, 'تلگرام'],
-    [/LinkedInApp/i, 'لینکدین'],
-    [/\bLine\//i, 'Line'],
-    [/Snapchat/i, 'اسنپ‌چت'],
-    [/musical_ly|Bytedance|TikTok|BytedanceWebview/i, 'تیک‌تاک'],
-    [/WhatsApp/i, 'واتس‌اپ'],
-    [/Pinterest/i, 'پینترست'],
-    [/MicroMessenger/i, 'وی‌چت']
+    [/Twitter/i, 'توییتر (X)'], [/Instagram/i, 'اینستاگرام'], [/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i, 'فیسبوک'],
+    [/Telegram/i, 'تلگرام'], [/LinkedInApp/i, 'لینکدین'], [/\bLine\//i, 'Line'], [/Snapchat/i, 'اسنپ‌چت'],
+    [/musical_ly|Bytedance|TikTok|BytedanceWebview/i, 'تیک‌تاک'], [/WhatsApp/i, 'واتس‌اپ']
   ];
-  for (const [re, name] of apps) if (re.test(ua)) return { name, isIOS, isAndroid, reason: 'ua-app' };
-  // Telegram can also be recognised by its injected bridge objects.
-  if (window.TelegramWebviewProxy || window.TelegramWebviewProxyProto || window.TelegramWebview) {
-    return { name: 'تلگرام', isIOS, isAndroid, reason: 'telegram-bridge' };
-  }
-  if (isAndroid && (/; wv\)/.test(ua) || /\bwv\b/.test(ua))) {
-    return { name: null, isIOS, isAndroid, reason: 'android-webview' };
-  }
-  // iOS WKWebView: same as Safari but without the "Safari/" token. Real iOS browsers (Safari,
-  // Chrome/CriOS, Firefox/FxiOS, Edge/EdgiOS, Opera/OPT) all carry "Safari/".
-  if (isIOS && !standalone && !/Safari\//i.test(ua)) return { name: null, isIOS, isAndroid, reason: 'ios-wkwebview' };
+  for (const [re, name] of apps) if (re.test(ua)) return { name, isIOS, isAndroid };
+  if (isAndroid && /; wv\)/.test(ua)) return { name: null, isIOS, isAndroid };
+  if (isIOS && !standalone && !/Safari\//i.test(ua)) return { name: null, isIOS, isAndroid };
   return null;
 }
 const inApp = detectInApp();
-let embeddedSeen = !!inApp; // becomes true once we know this page runs inside an embedded browser
 
 function copyAppLink(btn) {
-  const label = '📋 کپی لینک';
-  const done = () => { btn.textContent = '✓ لینک کپی شد'; setTimeout(() => { btn.textContent = label; }, 2500); };
+  const done = () => { btn.textContent = '✓ لینک کپی شد'; setTimeout(() => { btn.textContent = '📋 کپی لینک'; }, 2500); };
   const fallback = () => {
     const input = $('inapp-link');
     input.focus(); input.select(); input.setSelectionRange(0, input.value.length);
@@ -140,14 +114,8 @@ function copyAppLink(btn) {
   else fallback();
 }
 
-function showInAppNotice(info, opts) {
-  embeddedSeen = true;
-  const ua = navigator.userAgent || '';
-  info = info || inApp || {
-    name: null,
-    isIOS: /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1),
-    isAndroid: /Android/i.test(ua)
-  };
+function showInAppNotice(info) {
+  info = info || inApp || { name: null, isIOS: /iPhone|iPad|iPod/i.test(navigator.userAgent), isAndroid: /Android/i.test(navigator.userAgent) };
   let box = $('inapp-notice');
   if (!box) {
     box = document.createElement('div');
@@ -156,42 +124,24 @@ function showInAppNotice(info, opts) {
     box.setAttribute('role', 'alert');
     loginBtn.parentNode.insertBefore(box, loginBtn);
   }
-  const where = info.name ? ` (مرورگر داخل ${info.name})` : '';
-  const iosSteps = 'آیفون: دکمه‌ی <b>⋯</b> یا آیکون اشتراک‌گذاری (مربع با فلش ↑) را بزن و گزینه‌ی <b dir="ltr">Open in Safari</b> («باز کردن در Safari») را انتخاب کن.';
-  const androidSteps = 'اندروید: دکمه‌ی «باز کردن در مرورگر» را بزن، یا از منوی <b>⋮</b> گزینه‌ی <b dir="ltr">Open in Chrome</b> («باز کردن در Chrome») را انتخاب کن.';
+  const where = info.name ? `مرورگر داخل ${info.name}` : 'مرورگر داخل این برنامه';
+  const iosSteps = 'آیفون: دکمه‌ی <b>⋯</b> یا آیکون اشتراک‌گذاری (مربع با فلش) را بزن و <b dir="ltr">Open in Safari</b> یا «باز کردن در مرورگر» را انتخاب کن.';
+  const androidSteps = 'اندروید: دکمه‌ی <b>⋮</b> را بزن و <b dir="ltr">Open in Chrome</b> یا «باز کردن در مرورگر» را انتخاب کن.';
   const steps = info.isIOS ? [iosSteps] : info.isAndroid ? [androidSteps] : [iosSteps, androidSteps];
-  // «باز کردن در مرورگر»: on Android an intent:// link jumps to Chrome (falls back to the plain URL
-  // when Chrome is missing). iOS gives a page no way to leave an in-app browser, so there the
-  // button shows the ⋯ / share-menu steps and copies the link.
-  const openBtn = info.isAndroid
-    ? `<a class="btn btn-primary inapp-open" id="inapp-open" href="${ANDROID_INTENT}">🌐 باز کردن در مرورگر</a>`
-    : `<button type="button" class="btn btn-primary inapp-open" id="inapp-open">🌐 باز کردن در مرورگر</button>`;
   box.innerHTML = `
-    <p class="inapp-title">ورود با گوگل داخل مرورگر این اپ کار نمی‌کند.</p>
-    <p class="inapp-text">لطفاً صفحه را در Safari یا Chrome باز کن${where}.</p>
-    <ol class="inapp-steps">${steps.map((x) => `<li>${x}</li>`).join('')}<li>یا «کپی لینک» را بزن و لینک را در Safari یا Chrome باز کن.</li></ol>
-    <div class="inapp-actions">
-      ${openBtn}
-      <button type="button" id="inapp-copy" class="btn btn-white">📋 کپی لینک</button>
-    </div>
-    <p class="inapp-ios-hint hidden" id="inapp-ios-hint">از منوی <b>⋯</b> (یا آیکون اشتراک‌گذاری) گزینه‌ی <b dir="ltr">Open in Safari</b> را بزن. لینک هم برایت کپی شد؛ اگر این گزینه نبود، Safari را باز کن و لینک را در نوار آدرس بچسبان.</p>
+    <p class="inapp-title">برای ورود با گوگل، این صفحه را در Safari یا Chrome باز کن.</p>
+    <p class="inapp-text">${where} اجازه‌ی ورود با گوگل نمی‌دهد.</p>
+    <ol class="inapp-steps">${steps.map((x) => `<li>${x}</li>`).join('')}<li>یا لینک را کپی کن و در Safari یا Chrome باز کن.</li></ol>
     <div class="inapp-link-row">
       <input id="inapp-link" class="inapp-link" dir="ltr" readonly value="${APP_URL}" aria-label="لینک DEWeg">
-    </div>`;
+      <button type="button" id="inapp-copy" class="btn btn-primary">📋 کپی لینک</button>
+    </div>
+    ${info.isAndroid ? `<a class="btn btn-white inapp-chrome" href="intent://${APP_URL.replace(/^https:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(APP_URL)};end">باز کردن در Chrome</a>` : ''}`;
   $('inapp-copy').onclick = () => copyAppLink($('inapp-copy'));
   $('inapp-link').onclick = (e) => e.target.select();
-  if (!info.isAndroid) {
-    $('inapp-open').onclick = () => {
-      const hint = $('inapp-ios-hint');
-      hint.classList.remove('hidden');
-      copyAppLink($('inapp-copy'));
-    };
-  }
-  // Google sign-in cannot work here, so its button no longer starts it (see loginBtn.onclick).
-  loginBtn.classList.add('hidden');
-  loginBtn.disabled = true;
-  setStatus('');
-  if (opts && opts.scroll) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  loginBtn.classList.add('btn-google-secondary');
+  const label = loginBtn.querySelector('span');
+  if (label) label.textContent = 'باز هم در همین‌جا امتحان کن';
 }
 
 // ---------------- Local-only dev mode (?local=1) ----------------
@@ -291,95 +241,21 @@ async function startFirebaseMode() {
   // blocked, and never inside in-app browsers (redirect state gets lost there).
   const NOTICE_CODES = ['auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported',
     'auth/missing-initial-state', 'auth/internal-error', 'auth/network-request-failed'];
-  const sameOriginAuth = firebaseConfig.authDomain === location.hostname;
-  const setAuthBusy = (busy) => { window.__dewegAuthBusy = !!busy; };
-
-  async function continueWithRedirect() {
-    setAuthBusy(true);
-    loginBtn.disabled = true;
-    setStatus('در حال انتقال به صفحه‌ی ورود گوگل…');
-    try {
-      await signInWithRedirect(auth, provider);
-    } catch (e2) {
-      setAuthBusy(false);
-      setStatus(authErrorText(e2), true);
-      loginBtn.disabled = false;
-    }
-  }
-
-  function showPopupHint(show) {
-    let box = document.getElementById('popup-hint');
-    if (!show) {
-      if (box) box.remove();
-      return;
-    }
-    if (box) return;
-    box = document.createElement('div');
-    box.id = 'popup-hint';
-    box.className = 'login-status';
-    box.style.marginTop = '8px';
-    if (sameOriginAuth) {
-      box.innerHTML = '<p style="margin:0 0 8px">اگر پنجره‌ی ورود گوگل را نمی‌بینی یا کند باز می‌شود، می‌توانی ورود را در همین صفحه ادامه بدهی.</p>';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-white';
-      btn.textContent = 'ادامه ورود در همین صفحه';
-      btn.onclick = () => continueWithRedirect();
-      box.appendChild(btn);
-    } else {
-      box.innerHTML = '<p style="margin:0 0 8px">اگر پنجره‌ی ورود گوگل باز است، پس از انتخاب حساب کمی صبر کن تا خودکار وارد شوی. اگر پنجره بسته شده یا باز نشده، دوباره امتحان کن.</p>';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-white';
-      btn.textContent = 'تلاش مجدد';
-      btn.onclick = () => {
-        setAuthBusy(false);
-        showPopupHint(false);
-        setStatus('');
-        loginBtn.disabled = false;
-      };
-      box.appendChild(btn);
-    }
-    statusEl.parentNode.insertBefore(box, statusEl.nextSibling);
-  }
-
-  // Error codes that, inside an embedded browser, mean "Google sign-in can't run here" rather
-  // than a real connection problem (Firebase reports Google's refusal / blocked storage this way).
-  const EMBEDDED_FAIL_CODES = ['auth/network-request-failed', 'auth/web-storage-unsupported',
-    'auth/operation-not-supported-in-this-environment', 'auth/popup-blocked', 'auth/missing-initial-state'];
-  function embeddedFailure(code, e) {
-    if (!EMBEDDED_FAIL_CODES.includes(code)) return false;
-    if (inApp || embeddedSeen) return true;
-    // Only when the error itself says the browser refused sign-in. Never just because the device is
-    // a phone: real iOS Safari can also fail with auth/network-request-failed (e.g. when storage or
-    // the cross-origin firebaseapp.com auth iframe is blocked), and it must keep the normal message.
-    return /disallowed_useragent/i.test((e && e.message) || '');
-  }
-
   loginBtn.onclick = async () => {
-    if (inApp || embeddedSeen) { showInAppNotice(null, { scroll: true }); return; } // never start Google sign-in inside an in-app browser
     loginBtn.disabled = true;
-    setAuthBusy(true);
     setStatus('در حال ورود…');
-    showPopupHint(false);
-    const hintTimer = setTimeout(() => { if (!auth.currentUser) showPopupHint(true); }, 15000);
     try {
       await signInWithPopup(auth, provider); // must be the first await so the popup counts as a user tap
-      clearTimeout(hintTimer);
-      showPopupHint(false);
-      setAuthBusy(false);
     } catch (e) {
-      clearTimeout(hintTimer);
-      showPopupHint(false);
       const code = (e && e.code) || '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      if (inApp && code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
         setStatus('');
-      } else if (inApp || embeddedFailure(code, e)) {
-        setStatus('');
-        showInAppNotice(null, { scroll: true });
+        showInAppNotice();
       } else if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        await continueWithRedirect();
-        return;
+        setStatus('در حال انتقال به صفحه‌ی ورود گوگل…');
+        try { await signInWithRedirect(auth, provider); return; } catch (e2) { setStatus(authErrorText(e2), true); }
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setStatus('');
       } else if (NOTICE_CODES.includes(code) && code !== 'auth/network-request-failed' && code !== 'auth/internal-error') {
         setStatus('');
         showInAppNotice();
@@ -387,7 +263,6 @@ async function startFirebaseMode() {
         console.error(e);
         setStatus(authErrorText(e), true);
       }
-      setAuthBusy(false);
       loginBtn.disabled = false;
     }
   };
@@ -395,7 +270,7 @@ async function startFirebaseMode() {
   getRedirectResult(auth).catch((e) => {
     console.warn('Redirect sign-in failed', e);
     const code = (e && e.code) || '';
-    if (inApp || embeddedFailure(code, e) || ['auth/missing-initial-state', 'auth/web-storage-unsupported', 'auth/operation-not-supported-in-this-environment'].includes(code)
+    if (inApp || ['auth/missing-initial-state', 'auth/web-storage-unsupported', 'auth/operation-not-supported-in-this-environment'].includes(code)
         || /initial state|sessionStorage/i.test((e && e.message) || '')) {
       setStatus('');
       showInAppNotice();
@@ -499,7 +374,6 @@ async function startFirebaseMode() {
   };
 
   async function onSignedIn(user) {
-    setAuthBusy(false);
     setStatus('در حال بارگذاری پیشرفت…');
     const ref = doc(db, 'users', user.uid);
     const cached = readLocal(userKey(user.uid));
@@ -568,8 +442,7 @@ async function startFirebaseMode() {
     } else {
       $('user-chip').classList.add('hidden');
       showLogin();
-      if (embeddedSeen) { loginBtn.disabled = true; loginBtn.classList.add('hidden'); }
-      else loginBtn.disabled = false;
+      loginBtn.disabled = false;
       if (!statusEl.classList.contains('is-error')) setStatus('');
     }
   });

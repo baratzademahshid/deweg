@@ -4,7 +4,7 @@
 // ===================================================================
 export const firebaseConfig = {
   apiKey: "AIzaSyCh56W_onLdjxsMDy4GtKaISaE4E9-PdCU",
-  authDomain: "deweg.me",
+  authDomain: "a1-deutsch-flashcards-1c1a5.firebaseapp.com",
   projectId: "a1-deutsch-flashcards-1c1a5",
   storageBucket: "a1-deutsch-flashcards-1c1a5.firebasestorage.app",
   messagingSenderId: "490326741785",
