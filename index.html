@@ -1,347 +1,255 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" class="boot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="DEweg – اپ مطالعه زبان آلمانی (A1 تا C1) برای فارسی‌زبان‌ها: فلش‌کارت واژگان، کوییز، مرور فاصله‌دار و گرامر تعاملی Grammatik aktiv">
+  <title>DEweg – اپ مطالعه زبان آلمانی برای فارسی‌زبان‌ها</title>
+  <meta name="description" content="DEweg اپ رایگان مطالعه زبان آلمانی برای فارسی‌زبان‌هاست: فلش‌کارت واژگان A1 تا B2 با مرور فاصله‌دار و گرامر تعاملی Grammatik aktiv از A1 تا C1، با پیشرفت و استمرار جدا برای هر سطح.">
   <meta name="theme-color" content="#173459">
   <meta name="application-name" content="DEweg">
-  <meta name="apple-mobile-web-app-title" content="DEweg">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>DEweg – اپ مطالعه زبان آلمانی</title>
   <link rel="canonical" href="https://deweg.ir/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://deweg.ir/">
   <meta property="og:site_name" content="DEweg">
   <meta property="og:locale" content="fa_IR">
-  <meta property="og:title" content="DEweg – اپ مطالعه زبان آلمانی">
-  <meta property="og:description" content="فلش‌کارت واژگان Goethe و Sicher B2 + گرامر تعاملی Grammatik aktiv از A1 تا C1 برای فارسی‌زبان‌ها">
+  <meta property="og:title" content="DEweg – اپ مطالعه زبان آلمانی برای فارسی‌زبان‌ها">
+  <meta property="og:description" content="فلش‌کارت واژگان A1 تا B2 با مرور فاصله‌دار + گرامر تعاملی Grammatik aktiv از A1 تا C1. رایگان، با ورود گوگل.">
   <meta property="og:image" content="https://deweg.ir/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="DEweg – اپ مطالعه زبان آلمانی (A1 تا C1)">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="DEweg – اپ مطالعه زبان آلمانی">
-  <meta name="twitter:description" content="فلش‌کارت واژگان Goethe و Sicher B2 + گرامر تعاملی Grammatik aktiv از A1 تا C1 برای فارسی‌زبان‌ها">
+  <meta name="twitter:title" content="DEweg – اپ مطالعه زبان آلمانی برای فارسی‌زبان‌ها">
+  <meta name="twitter:description" content="فلش‌کارت واژگان A1 تا B2 با مرور فاصله‌دار + گرامر تعاملی Grammatik aktiv از A1 تا C1. رایگان، با ورود گوگل.">
   <meta name="twitter:image" content="https://deweg.ir/img/og-card.png">
-  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=24">
+  <link rel="stylesheet" href="css/landing.css?v=25">
+  <!-- Returning users and installed home-screen apps go straight to the app at /app/. -->
+  <script src="js/landing-redirect.js?v=25"></script>
+  <noscript><style>html.boot body { visibility: visible; }</style></noscript>
 </head>
 <body>
-  <!-- LOGIN SCREEN (shown before the app) -->
-  <div id="login-screen" class="login-screen">
-    <div class="panel login-card">
-      <img class="login-logo" src="icons/icon-192.png" alt="" width="88" height="88">
-      <h1 class="brand-title login-title" dir="ltr">DEweg</h1>
-      <p class="login-tagline">اپ مطالعه زبان آلمانی (A1 تا C1)</p>
-      <p class="hero-note login-sub">فلش‌کارت واژگان Goethe و Sicher B2 · گرامر تعاملی Grammatik aktiv (A1 تا C1)</p>
-      <p class="hero-note">با حساب گوگل وارد شو تا پیشرفتت روی گوشی و کامپیوتر ذخیره و همگام شود.</p>
-      <button type="button" id="google-login-btn" class="btn btn-google" disabled>
-        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-        <span>ورود با گوگل</span>
-      </button>
-      <p id="login-status" class="login-status" role="status" aria-live="polite">در حال آماده‌سازی…</p>
-    </div>
-  </div>
-
-  <div id="app-root" class="hidden">
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand-wrap">
-        <button type="button" class="brand-btn" onclick="goPicker()" aria-label="انتخاب بخش">
-          <h1 class="brand-title" dir="ltr">DEweg</h1>
-        </button>
-        <p id="brand-subtitle" class="brand-subtitle">اپ مطالعه زبان آلمانی · سطوح A1 تا C1</p>
-      </div>
-      <nav class="header-actions" aria-label="ناوبری اصلی">
-        <div class="seg-switch" role="group" aria-label="انتخاب سطح">
-          <span class="seg-label">سطح:</span>
-          <button type="button" id="seg-a1" class="seg-btn" onclick="openLevel('a1')" aria-pressed="false"><b dir="ltr">A1</b></button>
-          <button type="button" id="seg-a2" class="seg-btn" onclick="openLevel('a2')" aria-pressed="false"><b dir="ltr">A2</b></button>
-          <button type="button" id="seg-b1" class="seg-btn" onclick="openLevel('b1')" aria-pressed="false"><b dir="ltr">B1</b></button>
-          <button type="button" id="seg-b2" class="seg-btn" onclick="openLevel('b2')" aria-pressed="false"><b dir="ltr">B2</b></button>
-          <button type="button" id="seg-c1" class="seg-btn" onclick="openLevel('c1')" aria-pressed="false"><b dir="ltr">C1</b></button>
-        </div>
-        <button type="button" id="home-btn" class="btn btn-primary" onclick="goPicker()">🏠 خانه</button>
-        <button type="button" id="header-review-btn" class="btn btn-white hidden" onclick="openReviewMode()">
-          🔁 مرور امروز
-          <span id="header-review-badge" class="badge-count">0</span>
-        </button>
-        <div id="user-chip" class="user-chip hidden">
-          <img id="user-avatar" class="user-avatar hidden" alt="" referrerpolicy="no-referrer">
-          <span id="user-name" class="user-name"></span>
-          <button type="button" class="btn btn-white btn-logout" onclick="window.appSignOut && window.appSignOut()">خروج</button>
-        </div>
+  <a class="skip" href="#main">رفتن به محتوای اصلی</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="DEweg، صفحه‌ی اصلی">
+        <img src="icons/icon-192.png" alt="" width="40" height="40">
+        <span class="brand-text">
+          <b class="brand-title" dir="ltr">DEweg</b>
+          <small>اپ مطالعه زبان آلمانی · سطوح A1 تا C1</small>
+        </span>
+      </a>
+      <nav class="header-nav" aria-label="بخش‌های صفحه">
+        <a href="#inside">داخل اپ</a>
+        <a href="#community">کامیونیتی</a>
+        <a href="#faq">پرسش‌ها</a>
+        <a class="btn btn-primary" href="/app/">ورود به اپ</a>
       </nav>
     </div>
   </header>
 
-  <main class="page-grid">
-    <!-- LEVEL PICKER (main home) -->
-    <div id="view-picker">
-      <section class="picker-head">
-        <h2 class="section-title">کدام سطح را می‌خوانی؟</h2>
-        <p class="hero-note">ابتدا سطح خود را انتخاب کن، سپس بین فلش‌کارت واژگان و گرامر تعاملی انتخاب کن. پیشرفت هر بخش جدا ذخیره می‌شود.</p>
-      </section>
-      <section id="request-card" class="panel request-card request-card-top">
-        <div class="request-card-text">
-          <span class="request-card-emoji" aria-hidden="true">🎓</span>
-          <p>برای سلف‌استادی به مشاوره نیاز داری یا کلاس خصوصی آلمانی می‌خوای؟ درخواستت رو ثبت کن.</p>
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">رایگان · برای فارسی‌زبان‌ها · از A1 تا C1</p>
+          <h1>آلمانی را قدم‌به‌قدم و منظم تمرین کن</h1>
+          <p class="hero-lead">DEweg فلش‌کارت واژگان A1 تا B2 را با مرور فاصله‌دار، و گرامر تعاملی <bdi dir="ltr">Grammatik aktiv</bdi> را از A1 تا C1 یک‌جا دارد. پیشرفتت با حساب گوگل ذخیره می‌شود و روی گوشی و کامپیوتر همراهت است.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="/app/">شروع رایگان</a>
+            <a class="btn btn-white btn-lg" href="#inside">ببین داخلش چیست</a>
+          </div>
+          <p class="hero-proof">بیش از ۳۰۰ زبان‌آموز تا حالا در DEweg حساب ساخته‌اند.</p>
         </div>
-        <button type="button" class="btn btn-primary request-card-btn request-open-btn" id="request-open-btn">ثبت درخواست</button>
-      </section>
-      <div id="picker-grid" class="picker-grid"></div>
-    </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="mock panel">
+            <div class="mock-top">
+              <img src="icons/icon-192.png" alt="" width="44" height="44">
+              <div><b dir="ltr">DEweg</b><small>کدام سطح را می‌خوانی؟</small></div>
+            </div>
+            <div class="mock-card">
+              <span class="level-badge level-a1" dir="ltr">A1</span>
+              <div><b>فلش‌کارت واژگان A1</b><small>۷۷۸ واژه در ۱۵ تم</small></div>
+            </div>
+            <div class="mock-streak">
+              <span class="streak-pill">🔥 ۷ روز تمرین پیاپی</span>
+              <span class="best-pill">🏅 بهترین: ۱۲ روز</span>
+            </div>
+            <div class="mock-bar"><span style="width:62%"></span><span style="width:18%"></span></div>
+            <div class="mock-legend"><span><i class="dot mastered"></i>مسلط</span><span><i class="dot learning"></i>در حال یادگیری</span><span><i class="dot new"></i>شروع‌نشده</span></div>
+            <div class="mock-arts">
+              <span class="art-pill art-der"><bdi dir="ltr">der</bdi></span>
+              <span class="art-pill art-die"><bdi dir="ltr">die</bdi></span>
+              <span class="art-pill art-das"><bdi dir="ltr">das</bdi></span>
+              <span class="mock-word" dir="ltr">der Bahnhof</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <!-- LEVEL HUB (choose Flashcards vs Grammar inside a level) -->
-    <div id="view-level-hub" class="hidden">
-      <section class="panel section-bar">
-        <div class="section-bar-main">
-          <span id="hub-level-badge" class="level-badge level-a1" dir="ltr">A1</span>
+    <!-- WHAT'S INSIDE -->
+    <section id="inside" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>داخل DEweg چه خبر است؟</h2>
+          <p>اول سطحت را انتخاب می‌کنی، بعد بین فلش‌کارت واژگان و گرامر تعاملی. پیشرفت هر بخش جدا ذخیره می‌شود.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="panel feature">
+            <div class="feature-icon" aria-hidden="true">🗂</div>
+            <h3>فلش‌کارت واژگان، سطح‌به‌سطح</h3>
+            <p>هر واژه آرتیکل رنگی، جمع، مثال آلمانی و ترجمه‌ی فارسی دارد. با فلش‌کارت، کوییز و فهرست واژه‌ها تمرین می‌کنی و مرور فاصله‌دار واژه‌ها را در فاصله‌های ۱، ۳، ۷ و ۱۴ روز دوباره جلوی چشمت می‌آورد.</p>
+            <ul class="level-list">
+              <li><span class="level-badge level-a1" dir="ltr">A1</span><span>۷۷۸ واژه در ۱۵ تم، بر پایه فهرست واژگان <bdi dir="ltr">Goethe-Zertifikat A1</bdi></span></li>
+              <li><span class="level-badge level-a2" dir="ltr">A2</span><span>۱٬۳۹۱ واژه در ۲۶ تم، بر پایه فهرست واژگان <bdi dir="ltr">Goethe-Zertifikat A2</bdi></span></li>
+              <li><span class="level-badge level-b1" dir="ltr">B1</span><span>۳٬۱۹۳ واژه در ۲۸ تم، بر پایه فهرست واژگان <bdi dir="ltr">Goethe-Zertifikat B1</bdi>، همراه با مترادف‌ها</span></li>
+              <li><span class="level-badge level-b2" dir="ltr">B2</span><span>۱٬۹۶۱ واژه در ۱۲ درس، به ترتیب کتاب <bdi dir="ltr">Sicher B2</bdi> و با مثال‌های همان کتاب</span></li>
+            </ul>
+          </article>
+
+          <article class="panel feature">
+            <div class="feature-icon" aria-hidden="true">📘</div>
+            <h3>گرامر تعاملی، از A1 تا C1</h3>
+            <p>هر فصل یک درسنامه دارد و تمرین‌های تعاملی که همان‌جا جوابشان را می‌بینی. در فصل‌ها با شماره، موضوع آلمانی یا فارسی جست‌وجو کن.</p>
+            <ul class="level-list">
+              <li><span class="level-badge level-a1" dir="ltr">A1</span><span>۳۰ فصل گرامر <bdi dir="ltr">Grammatik aktiv</bdi></span></li>
+              <li><span class="level-badge level-a2" dir="ltr">A2</span><span>۲۰ فصل گرامر <bdi dir="ltr">Grammatik aktiv</bdi></span></li>
+              <li><span class="level-badge level-b1" dir="ltr">B1</span><span>۳۵ فصل گرامر <bdi dir="ltr">Grammatik aktiv</bdi></span></li>
+              <li><span class="level-badge level-b2" dir="ltr">B2</span><span>۶۶ فصل گرامر <bdi dir="ltr">Grammatik aktiv B2</bdi></span></li>
+              <li><span class="level-badge level-c1" dir="ltr">C1</span><span>۲۲ فصل گرامر پیشرفته‌ی <bdi dir="ltr">Grammatik aktiv C1</bdi></span></li>
+            </ul>
+          </article>
+
+          <article class="panel feature feature-wide">
+            <div class="feature-icon" aria-hidden="true">🔥</div>
+            <h3>پیشرفت و استمرار، جدا برای هر سطح</h3>
+            <p>هر سطح و هر بخش (واژگان یا گرامر) پیشرفت و روزهای تمرین پیاپی خودش را دارد. می‌بینی چند واژه را مسلط شده‌ای، چند تا در حال یادگیری است و امروز کدام واژه‌ها موعد مرورشان است. فعالیت ۷ روز اخیرت هم جلوی چشمت است.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHO IT'S FOR -->
+    <section id="for" class="section section-alt">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>DEweg برای چه کسانی است؟</h2>
+          <p>برای فارسی‌زبان‌هایی که آلمانی می‌خوانند و می‌خواهند خودشان، منظم و با برنامه تمرین کنند.</p>
+        </div>
+        <div class="who-grid">
+          <div class="panel who"><span aria-hidden="true">🌱</span><h3>تازه شروع کرده‌ای</h3><p>از صفر یا از A1 شروع می‌کنی و واژه‌های پایه را با آرتیکل و مثال یاد می‌گیری.</p></div>
+          <div class="panel who"><span aria-hidden="true">🔁</span><h3>می‌خواهی مرور کنی</h3><p>سطحی را خوانده‌ای و می‌خواهی واژه‌ها و گرامرش را با مرور فاصله‌دار در ذهن نگه داری.</p></div>
+          <div class="panel who"><span aria-hidden="true">🎯</span><h3>برای آزمون آماده می‌شوی</h3><p>واژگان A1، A2 و B1 بر پایه فهرست‌های گوته است و واژگان B2 به ترتیب کتاب <bdi dir="ltr">Sicher B2</bdi>.</p></div>
+          <div class="panel who"><span aria-hidden="true">🧭</span><h3>دنبال مسیر مشخصی</h3><p>هر سطح جای خودش را دارد و پیشرفتت را سطح‌به‌سطح می‌بینی، از A1 تا گرامر C1.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREATOR -->
+    <section id="creator" class="section">
+      <div class="wrap">
+        <div class="panel creator">
+          <img src="icons/icon-192.png" alt="" width="72" height="72">
           <div>
-            <h2 id="hub-level-title" class="section-title">سطح A1</h2>
-            <p id="hub-level-tagline" class="hero-note section-bar-tagline"></p>
+            <h2>چه کسی DEweg را ساخته؟</h2>
+            <p>DEweg را مهشید برات‌زاده ساخته است؛ تراپیست تحلیلی و مربی یادگیری زبان آلمانی برای فارسی‌زبان‌ها. این اپ برای این ساخته شده که فارسی‌زبان‌ها واژگان و گرامر آلمانی را ساده، منظم و رایگان تمرین کنند.</p>
+            <a class="btn btn-white creator-x" dir="ltr" href="https://x.com/mahshidbre" target="_blank" rel="noopener">X: @mahshidbre</a>
           </div>
         </div>
-        <button type="button" class="btn btn-white" onclick="goPicker()">← همه‌ی سطوح</button>
-      </section>
-      <section id="request-card-hub" class="panel request-card request-card-top">
-        <div class="request-card-text">
-          <span class="request-card-emoji" aria-hidden="true">🎓</span>
-          <p>برای سلف‌استادی به مشاوره نیاز داری یا کلاس خصوصی آلمانی می‌خوای؟ درخواستت رو ثبت کن.</p>
-        </div>
-        <button type="button" class="btn btn-primary request-card-btn request-open-btn" id="request-open-btn-hub">ثبت درخواست</button>
-      </section>
-      <div id="level-hub-grid" class="level-hub-grid" style="margin-top: var(--space-md);"></div>
-    </div>
+      </div>
+    </section>
 
-    <!-- VOCAB SECTION HOME -->
-    <div id="view-home" class="hidden">
-      <section class="panel section-bar">
-        <div class="section-bar-main">
-          <span id="home-section-badge" class="level-badge level-a1" dir="ltr">A1</span>
-          <div>
-            <h2 id="home-section-title" class="section-title">فلش‌کارت واژگان</h2>
-            <p id="home-section-tagline" class="hero-note section-bar-tagline"></p>
-          </div>
-        </div>
-        <div class="section-bar-actions">
-          <button type="button" id="vocab-switch-grammar-btn" class="btn btn-white" onclick="openGrammarLevel(currentSection)">📘 گرامر</button>
-          <button type="button" id="vocab-back-level-btn" class="btn btn-white" onclick="openLevel(currentSection)">← سطح</button>
-        </div>
-      </section>
-
-      <section class="hero-grid" style="margin-top: var(--space-lg);">
-        <div class="panel hero-card">
-          <div class="streak-row">
-            <div class="streak-pill">🔥 <span id="home-streak">0</span> روز تمرین پیاپی</div>
-            <span class="best-pill">🏅 بهترین: <span id="home-best">0</span> روز</span>
-          </div>
-          <p id="home-streak-note" class="hero-note"></p>
-          <div class="week-wrap">
-            <div class="stat-label">فعالیت ۷ روز اخیر</div>
-            <div id="home-week"></div>
-          </div>
-          <p class="hero-lead">روزی ۱۰ دقیقه مرور فاصله‌دار از ساعت‌ها حفظ کردن مؤثرتر است.</p>
-          <div class="hero-buttons">
-            <button type="button" class="btn btn-primary" onclick="openReviewMode()">🔁 شروع مرور امروز (<span id="hero-review-count">0</span> واژه)</button>
-          </div>
-        </div>
-
-        <div class="panel stats-card mastery-card" aria-label="آمار یادگیری">
-          <div class="mastery-head">
+    <!-- COMMUNITY -->
+    <section id="community" class="section section-alt">
+      <div class="wrap">
+        <div class="panel community-card">
+          <div class="community-head">
+            <span class="community-emoji" aria-hidden="true">💬</span>
             <div>
-              <div class="stat-label">میزان تسلط</div>
-              <div id="stat-mastery-sub" class="stat-label"></div>
-            </div>
-            <div id="stat-mastery-pct" class="stat-value">۰٪</div>
-          </div>
-          <div id="home-stack"></div>
-          <p class="hero-note mastery-help">«تسلط» یعنی واژه را دست‌کم دو بار در دو روز جدا درست جواب داده‌ای، یا در مرور ۷ یا ۱۴ روزه بلد بوده‌ای.</p>
-          <div class="mini-tiles">
-            <div class="stat-tile"><div class="stat-label">موعد مرور امروز</div><div id="stat-due" class="stat-value">0</div></div>
-            <div class="stat-tile"><div class="stat-label">در حال یادگیری</div><div id="stat-learning" class="stat-value">0</div></div>
-            <div class="stat-tile"><div><div id="stat-groups-label" class="stat-label">کامل‌شده</div><div id="stat-groups-sub" class="stat-label"></div></div><div id="stat-groups-done" class="stat-value">0</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel" style="margin-top: var(--space-lg);">
-        <div class="tools-row">
-          <div class="legend-group">
-            <span class="legend-title">رنگ آرتیکل‌ها:</span>
-            <span class="art-pill art-der"><bdi dir="ltr">der</bdi> مذکر (آبی)</span>
-            <span class="art-pill art-die"><bdi dir="ltr">die</bdi> مؤنث (قرمز)</span>
-            <span class="art-pill art-das"><bdi dir="ltr">das</bdi> خنثی (سبز)</span>
-          </div>
-          <div class="search-box">
-            <label for="global-search" id="search-label" class="search-label">جست‌وجو در همه‌ی واژه‌ها</label>
-            <div class="search-input-wrap">
-              <input id="global-search" class="search-input" type="search" placeholder="" oninput="handleSearch(this.value)">
-              <button type="button" id="clear-search-btn" class="btn btn-white hidden" onclick="clearSearch()">پاک کردن</button>
+              <h2 class="community-title">کامیونیتی آلمانی‌خوان‌های DEweg</h2>
+              <p class="community-sub">گروه‌های مطالعه، مکالمه‌های موضوعی باحال، مرور و جمع‌بندی، آمادگی آزمون، ایونت‌های تجربه‌محور به زبان آلمانی و … — آیدی تلگرامت رو بذار تا ادت کنیم.</p>
             </div>
           </div>
-        </div>
-        <div id="search-results-container" class="hidden" style="margin-top: var(--space-lg);"></div>
-      </section>
-
-      <section style="margin-top: var(--space-lg);">
-        <div class="section-head">
-          <h2 id="groups-title" class="section-title"></h2>
-          <span id="overall-progress-badge" class="progress-summary"></span>
-        </div>
-        <div id="groups-grid" class="themes-grid"></div>
-      </section>
-    </div>
-
-    <!-- GROUP VIEW (A1 theme / B2 Lektion) -->
-    <div id="view-group" class="hidden">
-      <div class="panel theme-header">
-        <div class="theme-title-wrap">
-          <button type="button" class="btn btn-white" onclick="goHome()">← بازگشت</button>
-          <span id="group-view-emoji" class="theme-emoji" aria-hidden="true"></span>
-          <div>
-            <h2 id="group-view-title" class="section-title" dir="ltr" style="text-align: right;"></h2>
-            <p id="group-view-subtitle" class="hero-note" style="font-size: var(--label-size);"></p>
-          </div>
-        </div>
-        <div class="mode-tabs" role="tablist">
-          <button type="button" id="tab-flashcards" class="mode-tab active" role="tab" onclick="switchMode('flashcards')">🃏 فلش‌کارت</button>
-          <button type="button" id="tab-quiz" class="mode-tab" role="tab" onclick="switchMode('quiz')">📝 کوییز</button>
-          <button type="button" id="tab-list" class="mode-tab" role="tab" onclick="switchMode('list')">📋 فهرست واژه‌ها</button>
+          <a class="btn btn-primary community-btn" href="/app/">ثبت آیدی برای عضویت</a>
+          <p class="community-note">فرم عضویت در کامیونیتی، پایین صفحه‌ی ورود اپ است و برای ثبت آیدی لازم نیست وارد شوی.</p>
         </div>
       </div>
-      <div id="theme-filter" class="panel theme-filter hidden" style="margin-top: var(--space-md);"></div>
-      <div id="group-progress" class="panel group-progress" style="margin-top: var(--space-md);"></div>
-      <div id="group-mode-content" style="margin-top: var(--space-lg);"></div>
-    </div>
+    </section>
 
-    <!-- REVIEW VIEW -->
-    <div id="view-review" class="hidden">
-      <div class="panel theme-header">
-        <div class="theme-title-wrap">
-          <button type="button" class="btn btn-white" onclick="goHome()">← بازگشت</button>
-          <div>
-            <h2 id="review-title" class="section-title">🔁 مرور امروز</h2>
-            <p class="hero-note" style="font-size: var(--label-size);">مرور فاصله‌دار در فاصله‌های ۱، ۳، ۷ و ۱۴ روز</p>
-          </div>
-        </div>
-        <span id="review-queue-pill" class="progress-summary">0 واژه در صف امروز</span>
-      </div>
-      <div id="review-mode-content" style="margin-top: var(--space-lg);"></div>
-    </div>
-
-    <!-- GRAMMAR LEVEL HOME (chapter list) -->
-    <div id="view-grammar-home" class="hidden">
-      <section class="panel section-bar">
-        <div class="section-bar-main">
-          <span id="grammar-level-badge" class="level-badge level-a1" dir="ltr">A1</span>
-          <div>
-            <h2 id="grammar-level-title" class="section-title">گرامر آلمانی</h2>
-            <p id="grammar-level-tagline" class="hero-note section-bar-tagline"></p>
-          </div>
-        </div>
-        <div class="section-bar-actions">
-          <button type="button" id="gr-switch-vocab-btn" class="btn btn-white" onclick="openSection(currentGrammarLevel)">🗂 فلش‌کارت</button>
-          <button type="button" id="gr-back-level-btn" class="btn btn-white" onclick="openLevel(currentGrammarLevel)">← سطح</button>
-        </div>
-      </section>
-
-      <section class="panel gr-level-summary" style="margin-top: var(--space-lg);">
-        <div class="gr-summary-top">
-          <div class="streak-pill">🔥 <span id="grammar-streak">۰</span> روز تمرین پیاپی</div>
-          <span id="grammar-pct-badge" class="progress-summary">۰٪ انجام‌شده</span>
-        </div>
-        <div id="grammar-level-bar" style="margin-top: var(--space-sm);"></div>
-        <div class="progress-meta"><span id="grammar-done-count">۰ از ۰ تمرین</span></div>
-        <div class="search-box" style="margin-top: var(--space-md);">
-          <label for="grammar-search" class="search-label">جست‌وجو در فصل‌های گرامر (شماره، موضوع آلمانی یا فارسی)</label>
-          <div class="search-input-wrap">
-            <input id="grammar-search" class="search-input" type="search" placeholder="مثلاً: Perfekt یا گذشته، فصل ۵…" oninput="handleGrammarSearch(this.value)">
-            <button type="button" id="clear-grammar-search-btn" class="btn btn-white hidden" onclick="clearGrammarSearch()">پاک کردن</button>
-          </div>
-        </div>
-      </section>
-
-      <section style="margin-top: var(--space-lg);">
-        <div class="section-head">
-          <h2 id="grammar-chapters-title" class="section-title"></h2>
-        </div>
-        <div id="grammar-chapters-grid" class="themes-grid"></div>
-      </section>
-    </div>
-
-    <!-- GRAMMAR CHAPTER VIEW (lesson + interactive exercises) -->
-    <div id="view-grammar-chapter" class="hidden">
-      <div class="panel theme-header gr-ch-header">
-        <div class="theme-title-wrap">
-          <button type="button" class="btn btn-white" onclick="openGrammarLevel(currentGrammarLevel)">← فهرست فصل‌ها</button>
-          <div>
-            <div class="gr-ch-meta-row">
-              <span id="gr-ch-badge" class="gr-ch-num"></span>
-              <span id="gr-ch-progress-pill" class="progress-summary"></span>
+    <!-- CONSULTATION -->
+    <section id="consult" class="section">
+      <div class="wrap">
+        <div class="panel request-card">
+          <div class="request-card-text">
+            <span class="request-card-emoji" aria-hidden="true">🎓</span>
+            <div>
+              <p>برای سلف‌استادی به مشاوره نیاز داری یا کلاس خصوصی آلمانی می‌خوای؟ درخواستت رو ثبت کن.</p>
+              <small>فرم را پر کن تا باهات تماس بگیریم. برای ثبت درخواست، اول با حساب گوگل وارد اپ شو.</small>
             </div>
-            <h2 id="gr-ch-title-de" class="section-title" dir="ltr" style="text-align: right;"></h2>
-            <p id="gr-ch-title-fa" class="gr-ch-title-fa"></p>
-            <p id="gr-ch-subtitle" class="hero-note hidden" style="font-size: var(--label-size);"></p>
           </div>
-        </div>
-        <div class="mode-tabs" role="tablist">
-          <button type="button" id="gr-tab-all" class="mode-tab active" role="tab" onclick="switchGrammarTab('all')">📚 همه</button>
-          <button type="button" id="gr-tab-lesson" class="mode-tab" role="tab" onclick="switchGrammarTab('lesson')">📖 درسنامه</button>
-          <button type="button" id="gr-tab-exercises" class="mode-tab" role="tab" onclick="switchGrammarTab('exercises')">✏️ تمرین‌ها</button>
+          <a class="btn btn-primary request-card-btn" href="/app/">ثبت درخواست</a>
         </div>
       </div>
+    </section>
 
-      <section id="gr-lesson-section" class="gr-section-stack" style="margin-top: var(--space-lg);"></section>
-      <section id="gr-exercises-section" class="gr-section-stack" style="margin-top: var(--space-lg);"></section>
-      <nav id="gr-ch-nav" class="gr-ch-nav" aria-label="ناوبری بین فصل‌ها" style="margin-top: var(--space-xl);"></nav>
-    </div>
+    <!-- FAQ -->
+    <section id="faq" class="section section-alt">
+      <div class="wrap wrap-narrow">
+        <div class="section-head"><h2>پرسش‌های کوتاه</h2></div>
+        <div class="faq">
+          <details class="panel" open>
+            <summary>DEweg رایگان است؟</summary>
+            <p>بله، استفاده از DEweg رایگان است.</p>
+          </details>
+          <details class="panel">
+            <summary>باید وارد شوم؟</summary>
+            <p>بله، با حساب گوگل وارد می‌شوی تا پیشرفتت ذخیره شود و روی گوشی و کامپیوتر همگام بماند. برای عضویت در کامیونیتی تلگرام لازم نیست وارد شوی.</p>
+          </details>
+          <details class="panel">
+            <summary>چه سطح‌هایی دارد؟</summary>
+            <p>فلش‌کارت واژگان برای A1، A2، B1 و B2، و گرامر تعاملی برای A1، A2، B1، B2 و C1.</p>
+          </details>
+          <details class="panel">
+            <summary>پیشرفتم کجا ذخیره می‌شود؟</summary>
+            <p>پیشرفت هر سطح و هر بخش جدا ذخیره می‌شود و با حساب گوگل روی دستگاه‌هایت همگام می‌ماند. یک نسخه هم در مرورگر خودت نگه داشته می‌شود.</p>
+          </details>
+          <details class="panel">
+            <summary>می‌توانم DEweg را روی گوشی نصب کنم؟</summary>
+            <p>بله، DEweg یک وب‌اپ است و می‌توانی آن را به صفحه‌ی اصلی گوشی اضافه کنی و مثل یک اپ بازش کنی.</p>
+          </details>
+          <details class="panel">
+            <summary>قبلاً از DEweg استفاده کرده‌ام. پیشرفتم می‌ماند؟</summary>
+            <p>بله. اپ حالا در نشانی <bdi dir="ltr">deweg.ir/app</bdi> است و پیشرفتت سر جایش است.</p>
+          </details>
+        </div>
+      </div>
+    </section>
 
-    <!-- Creator card: shown only on the main home (section picker) -->
-    <section id="creator-card" class="panel creator-card" style="margin-top: var(--space-lg);">
-      <p class="creator-text">ساخته‌شده توسط مهشید برات‌زاده، تراپیست تحلیلی و مربی یادگیری زبان آلمانی برای فارسی‌زبان‌ها</p>
-      <a class="btn btn-white creator-x" dir="ltr" href="https://x.com/mahshidbre" target="_blank" rel="noopener">X: @mahshidbre</a>
+    <!-- FINAL CTA -->
+    <section class="section final">
+      <div class="wrap">
+        <div class="final-box">
+          <h2>آماده‌ای شروع کنی؟</h2>
+          <p>سطحت را انتخاب کن و اولین مرور را همین امروز شروع کن.</p>
+          <a class="btn btn-white btn-lg" href="/app/">شروع رایگان</a>
+        </div>
+      </div>
     </section>
   </main>
-  </div>
 
-  <script src="js/words.js?v=24"></script>
-  <script src="js/words-a2.js?v=24"></script>
-  <script src="js/words-b1.js?v=24"></script>
-  <script src="js/words-b2.js?v=24"></script>
-  <script src="js/app.js?v=24"></script>
-  <script src="js/grammar.js?v=24"></script>
-  <script src="js/request-form.js?v=24"></script>
-  <script src="js/community.js?v=24"></script>
-  <script type="module" src="js/firebase-app.js?v=24"></script>
-  <script>
-    // Service worker: check for a new version on every open/resume and reload once when it takes over,
-    // so phones and home-screen apps never keep running an old build.
-    if ('serviceWorker' in navigator) {
-      let reloading = false;
-      const hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadController || reloading) return;
-        reloading = true;
-        location.reload();
-      });
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-          const check = () => reg.update().catch(() => {});
-          check();
-          document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
-        }).catch(() => {});
-      });
-    }
-  </script>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>ساخته‌شده توسط مهشید برات‌زاده، تراپیست تحلیلی و مربی یادگیری زبان آلمانی برای فارسی‌زبان‌ها</p>
+      <a dir="ltr" href="https://x.com/mahshidbre" target="_blank" rel="noopener">X: @mahshidbre</a>
+    </div>
+  </footer>
 </body>
 </html>
