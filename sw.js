@@ -1,65 +1,22 @@
-// DEweg service worker: offline app shell.
-// HTML and own files: network-first (so updates arrive immediately), cache as offline fallback.
-// Firebase SDK files + Google Fonts: cache-first. Firebase/Google API calls are never cached.
-const VERSION = 'deweg-v24';
-const SHELL = [
-  './', './index.html', './css/style.css?v=24', './js/words.js?v=24', './js/words-a2.js?v=24', './js/words-b1.js?v=24', './js/words-b2.js?v=24', './js/app.js?v=24', './js/grammar.js?v=24', './js/request-form.js?v=24', './js/community.js?v=24', './js/firebase-app.js?v=24',
-  './firebase-config.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
-];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+// Cleanup service worker for the old root scope (/).
+// Before the landing page, the app lived at / and registered this file as its offline worker
+// (cache deweg-v24 and earlier). This replacement deletes those caches and unregisters itself,
+// so the old worker can never keep serving the old app at /. The app now lives at /app/.
+self.addEventListener('install', () => {
+  self.skipWaiting();
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith('deweg-') && k !== 'deweg-v25').map((k) => caches.delete(k)));
+    } catch (e) { /* ignore */ }
+    try { await self.registration.unregister(); } catch (e) { /* ignore */ }
+    try {
+      const clients = await self.clients.matchAll({ type: 'window' });
+      clients.forEach((client) => { client.navigate(client.url).catch(() => {}); });
+    } catch (e) { /* ignore */ }
+  })());
 });
-
-function isStaticCdn(url) {
-  return (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) ||
-         url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-}
-
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-
-  // Cross-origin: only cache the Firebase SDK and fonts; let everything else (auth, Firestore, APIs) go straight to network.
-  if (url.origin !== self.location.origin) {
-    if (!isStaticCdn(url)) return;
-    e.respondWith(caches.open(VERSION).then(async (c) => {
-      const hit = await c.match(req);
-      if (hit) return hit;
-      const res = await fetch(req);
-      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
-      return res;
-    }));
-    return;
-  }
-
-  // Firebase auth helper pages are never cached.
-  if (url.pathname.includes('/__/')) return;
-
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
-    e.respondWith(
-      fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put('./index.html', copy));
-        return res;
-      }).catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
-    );
-    return;
-  }
-
-  e.respondWith(
-    fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })))
-  );
-});
+// No fetch handler: every request goes straight to the network.
