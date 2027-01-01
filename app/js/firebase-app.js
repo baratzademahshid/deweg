@@ -2,7 +2,7 @@
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
-import { firebaseConfig } from '../firebase-config.js?v=34';
+import { firebaseConfig } from '../firebase-config.js?v=35';
 
 const SDK_VERSION = '10.14.1';
 const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
@@ -125,17 +125,6 @@ function detectInApp() {
 }
 const inApp = detectInApp();
 let embeddedSeen = !!inApp; // becomes true once we know this page runs inside an embedded browser
-
-function cameFromSocialApp() {
-  try {
-    const ref = document.referrer ? new URL(document.referrer).hostname : '';
-    return /(^|\.)(t\.co|x\.com|twitter\.com|instagram\.com|facebook\.com|fb\.com|linkedin\.com|lnkd\.in|t\.me|telegram\.org)$/i.test(ref);
-  } catch (e) { return false; }
-}
-function isMobileDevice() {
-  const ua = navigator.userAgent || '';
-  return /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-}
 
 function copyAppLink(btn) {
   const label = '📋 کپی لینک';
@@ -360,14 +349,11 @@ async function startFirebaseMode() {
     'auth/operation-not-supported-in-this-environment', 'auth/popup-blocked', 'auth/missing-initial-state'];
   function embeddedFailure(code, e) {
     if (!EMBEDDED_FAIL_CODES.includes(code)) return false;
-    if (inApp || embeddedSeen || cameFromSocialApp()) return true;
-    if (/disallowed_useragent|webview|initial state|sessionStorage/i.test((e && e.message) || '')) return true;
-    // X on iOS can open links in SFSafariViewController, whose UA is identical to Safari's, so it
-    // can't be detected up front. On a phone/tablet a storage/network failure during Google sign-in
-    // is far more often an in-app browser than an outage, so show the open-in-browser help there.
-    // Desktop keeps the normal messages (and the popup-blocked -> redirect fallback).
-    if (code === 'auth/popup-blocked') return false; // keep the popup-blocked -> redirect fallback elsewhere
-    return isMobileDevice();
+    if (inApp || embeddedSeen) return true;
+    // Only when the error itself says the browser refused sign-in. Never just because the device is
+    // a phone: real iOS Safari can also fail with auth/network-request-failed (e.g. when storage or
+    // the cross-origin firebaseapp.com auth iframe is blocked), and it must keep the normal message.
+    return /disallowed_useragent/i.test((e && e.message) || '');
   }
 
   loginBtn.onclick = async () => {
