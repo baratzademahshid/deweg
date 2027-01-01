@@ -2,7 +2,7 @@
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
-import { firebaseConfig } from '../firebase-config.js?v=38';
+import { firebaseConfig } from '../firebase-config.js?v=39';
 
 const SDK_VERSION = '10.14.1';
 const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
@@ -17,7 +17,7 @@ const appRoot = $('app-root');
 const loginBtn = $('google-login-btn');
 const statusEl = $('login-status');
 
-const APP_VERSION = 'v38';
+const APP_VERSION = 'v39';
 
 function setStatus(text, isError = false, errorCode = '') {
   statusEl.textContent = text || '';
