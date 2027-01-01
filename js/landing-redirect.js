@@ -92,7 +92,7 @@
     }).catch(function () {});
     if (window.caches && caches.keys) {
       caches.keys().then(function (keys) {
-        keys.forEach(function (k) { if (k.indexOf('deweg-') === 0 && k !== 'deweg-v27') caches.delete(k); });
+        keys.forEach(function (k) { if (k.indexOf('deweg-') === 0 && k !== 'deweg-v28') caches.delete(k); });
       }).catch(function () {});
     }
   }

@@ -2,7 +2,7 @@
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
-import { firebaseConfig } from '../firebase-config.js?v=27';
+import { firebaseConfig } from '../firebase-config.js?v=28';
 
 const SDK_VERSION = '10.14.1';
 const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
@@ -241,19 +241,88 @@ async function startFirebaseMode() {
   // blocked, and never inside in-app browsers (redirect state gets lost there).
   const NOTICE_CODES = ['auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported',
     'auth/missing-initial-state', 'auth/internal-error', 'auth/network-request-failed'];
+  // Firebase opens the Google popup only after it loads apis.google.com and the auth iframe.
+  // If that request hangs, signInWithPopup never resolves and the screen stays on «در حال ورود…».
+  // Watch window.open: if no popup has appeared, continue with a full-page redirect instead.
+  let googlePopupOpened = false;
+  const nativeOpen = window.open.bind(window);
+  window.open = function (...args) {
+    const w = nativeOpen(...args);
+    if (w) googlePopupOpened = true;
+    return w;
+  };
+
+  let redirectFallbackTimer = null;
+  const clearRedirectFallback = () => {
+    if (redirectFallbackTimer) {
+      clearTimeout(redirectFallbackTimer);
+      redirectFallbackTimer = null;
+    }
+  };
+
+  async function continueWithRedirect() {
+    clearRedirectFallback();
+    loginBtn.disabled = true;
+    setStatus('در حال انتقال به صفحه‌ی ورود گوگل…');
+    try {
+      await signInWithRedirect(auth, provider);
+    } catch (e2) {
+      setStatus(authErrorText(e2), true);
+      loginBtn.disabled = false;
+    }
+  }
+
+
+  function showPopupHint(show) {
+    let box = document.getElementById('popup-hint');
+    if (!show) {
+      if (box) box.remove();
+      return;
+    }
+    if (box) return;
+    box = document.createElement('div');
+    box.id = 'popup-hint';
+    box.className = 'login-status';
+    box.style.marginTop = '8px';
+    box.innerHTML = '<p style="margin:0 0 8px">اگر پنجره‌ی ورود گوگل را نمی‌بینی، ممکن است پشت این صفحه باز شده باشد. می‌توانی ورود را در همین صفحه ادامه بدهی.</p>';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-white';
+    btn.textContent = 'ادامه ورود در همین صفحه';
+    btn.onclick = () => continueWithRedirect();
+    box.appendChild(btn);
+    statusEl.parentNode.insertBefore(box, statusEl.nextSibling);
+  }
+
   loginBtn.onclick = async () => {
     loginBtn.disabled = true;
     setStatus('در حال ورود…');
+    googlePopupOpened = false;
+    clearRedirectFallback();
+    if (!inApp) {
+      redirectFallbackTimer = setTimeout(() => {
+        redirectFallbackTimer = null;
+        if (!googlePopupOpened && !auth.currentUser) continueWithRedirect();
+      }, 8000);
+    }
+    showPopupHint(false);
+    const hintTimer = setTimeout(() => { if (googlePopupOpened && !auth.currentUser) showPopupHint(true); }, 2500);
     try {
       await signInWithPopup(auth, provider); // must be the first await so the popup counts as a user tap
+      clearRedirectFallback();
+      clearTimeout(hintTimer);
+      showPopupHint(false);
     } catch (e) {
+      clearRedirectFallback();
+      clearTimeout(hintTimer);
+      showPopupHint(false);
       const code = (e && e.code) || '';
       if (inApp && code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
         setStatus('');
         showInAppNotice();
       } else if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        setStatus('در حال انتقال به صفحه‌ی ورود گوگل…');
-        try { await signInWithRedirect(auth, provider); return; } catch (e2) { setStatus(authErrorText(e2), true); }
+        await continueWithRedirect();
+        return;
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setStatus('');
       } else if (NOTICE_CODES.includes(code) && code !== 'auth/network-request-failed' && code !== 'auth/internal-error') {
