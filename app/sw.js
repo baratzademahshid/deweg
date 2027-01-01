@@ -1,10 +1,11 @@
 // DEweg service worker: offline app shell.
-// HTML and own files: network-first (so updates arrive immediately), cache as offline fallback.
+// Versioned assets: cache-first (a new release changes ?v=). HTML and other files: network-first.
+// Vocabulary files are cached on demand when the user opens a level.
 // Firebase SDK files + Google Fonts: cache-first. Firebase/Google API calls are never cached.
-const VERSION = 'deweg-v26';
+const VERSION = 'deweg-v27';
 const SHELL = [
-  './', './index.html', './css/style.css?v=26', './js/words.js?v=26', './js/words-a2.js?v=26', './js/words-b1.js?v=26', './js/words-b2.js?v=26', './js/app.js?v=26', './js/grammar.js?v=26', './js/request-form.js?v=26', './js/community.js?v=26', './js/firebase-app.js?v=26',
-  './firebase-config.js', './manifest.webmanifest',
+  './', './index.html', './css/style.css?v=27', './js/app.js?v=27', './js/grammar.js?v=27', './js/request-form.js?v=27', './js/community.js?v=27', './js/firebase-app.js?v=27',
+  './firebase-config.js?v=27', '/fonts/vazirmatn-arabic.woff2?v=27', '/fonts/vazirmatn-latin.woff2?v=27', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];
 
@@ -13,10 +14,24 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    // The vocabulary files are unchanged since v26. Keep existing users' offline copies
+    // without downloading them again.
+    if (keys.includes('deweg-v26')) {
+      try {
+        const old = await caches.open('deweg-v26');
+        const current = await caches.open(VERSION);
+        for (const file of ['words.js', 'words-a2.js', 'words-b1.js', 'words-b2.js']) {
+          const target = new URL('./js/' + file + '?v=27', self.registration.scope).href;
+          const hit = await old.match(new URL('./js/' + file + '?v=26', self.registration.scope).href);
+          if (hit && !(await current.match(target))) await current.put(target, hit);
+        }
+      } catch (err) { /* vocabulary can be fetched again on demand */ }
+    }
+    await Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 function isStaticCdn(url) {
@@ -53,6 +68,25 @@ self.addEventListener('fetch', (e) => {
         return res;
       }).catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
     );
+    return;
+  }
+
+  if (url.pathname.endsWith('/sw.js')) return;
+
+  if (url.searchParams.has('v')) {
+    e.respondWith(caches.open(VERSION).then(async (c) => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        if (res.ok) await c.put(req, res.clone());
+        return res;
+      } catch (err) {
+        const fallback = await caches.match(req, { ignoreSearch: true });
+        if (fallback) return fallback;
+        throw err;
+      }
+    }));
     return;
   }
 

@@ -5,48 +5,190 @@
 // to Firestore users/{uid}. Word IDs are stable: A1 = line number in RAW_WORDS, A2 = a2-<pos 4 digits>,
 // B1 = b1-<pos 4 digits>, B2 = b2-L<n>-<pos>.
 
-// ---------------- Data ----------------
-const A1_WORDS = RAW_WORDS.trim().split('\n').map((line, idx) => {
-  const p = line.split('|');
-  const themeObj = THEMES.find(t => t.num === p[0]) || THEMES[0];
-  return {
-    id: String(idx + 1), sec: 'a1', group: p[0], theme: null,
-    meta: themeObj.id,
-    word: p[1] || '', meaning: p[2] || '',
-    extraLabel: 'Plural', extra: p[3] || '', syn: '',
-    beispiel: p[4] || '', tarjomeh: p[5] || ''
-  };
-});
-
+// ---------------- Data: each level is loaded only when its vocabulary is opened ----------------
+let A1_WORDS = [], A2_WORDS = [], B1_WORDS = [], B2_WORDS = [];
 const B2_THEME_TITLES = {};
-B2_LEKTIONEN.forEach(l => l.themes.forEach(t => { B2_THEME_TITLES[t.key] = t.title; }));
-const B2_WORDS = (() => {
-  const pos = {};
-  return B2_ROWS.map(r => {
-    const L = r[0];
-    pos[L] = (pos[L] || 0) + 1;
-    return {
-      id: `b2-L${L}-${String(pos[L]).padStart(3, '0')}`, sec: 'b2', group: String(L), theme: r[1],
-      meta: `Lektion ${L} · ${r[1]}`,
-      word: r[2], meaning: r[3], extraLabel: r[4], extra: r[5], syn: r[6],
-      beispiel: r[7], tarjomeh: r[8]
+
+// Generated from the vocabulary files so home statistics don't need to download them.
+const VOCAB_COUNTS = {"a1":778,"a2":1391,"b1":3193,"b2":1961};
+const B2_LESSON_COUNTS = {"1":153,"2":201,"3":182,"4":167,"5":143,"6":141,"7":199,"8":164,"9":156,"10":143,"11":168,"12":144};
+
+function isVocabId(key, id) {
+  id = String(id);
+  if (key === 'a1') {
+    const n = Number(id);
+    return Number.isInteger(n) && n >= 1 && n <= VOCAB_COUNTS.a1 && id === String(n);
+  }
+  if (key === 'a2' || key === 'b1') {
+    if (!id.startsWith(key + '-')) return false;
+    const n = Number(id.slice(3));
+    return Number.isInteger(n) && n >= 1 && n <= VOCAB_COUNTS[key] && id === key + '-' + String(n).padStart(4, '0');
+  }
+  if (key === 'b2') {
+    const m = /^b2-L([0-9]+)-([0-9]+)$/.exec(id);
+    if (!m) return false;
+    const n = Number(m[2]);
+    return Object.prototype.hasOwnProperty.call(B2_LESSON_COUNTS, m[1]) && n >= 1 && n <= B2_LESSON_COUNTS[m[1]] &&
+      id === 'b2-L' + m[1] + '-' + String(n).padStart(3, '0');
+  }
+  return false;
+}
+
+const VOCAB_LOADERS = {
+  a1: {
+    src: 'js/words.js?v=27',
+    build() {
+      A1_WORDS = RAW_WORDS.trim().split('\n').map((line, idx) => {
+        const p = line.split('|');
+        const themeObj = THEMES.find(t => t.num === p[0]) || THEMES[0];
+        return {
+          id: String(idx + 1), sec: 'a1', group: p[0], theme: null,
+          meta: themeObj.id,
+          word: p[1] || '', meaning: p[2] || '',
+          extraLabel: 'Plural', extra: p[3] || '', syn: '',
+          beispiel: p[4] || '', tarjomeh: p[5] || ''
+        };
+      });
+      return { words: A1_WORDS, groups: THEMES.map(t => ({ key: t.num, tag: `تم ${t.num}`, emoji: t.emoji, de: t.id, fa: t.fa, themes: null })) };
+    }
+  },
+  a2: {
+    src: 'js/words-a2.js?v=27',
+    build() {
+      A2_WORDS = A2_ROWS.map((r, i) => ({
+        id: `a2-${String(i + 1).padStart(4, '0')}`, sec: 'a2', group: r[0], theme: r[1],
+        meta: `${r[0]} ${(A2_THEMES.find(t => t.key === r[0]) || {}).de || ''} · ${r[1]}`,
+        word: r[2], meaning: r[3], extraLabel: 'Plural', extra: r[4], syn: '',
+        beispiel: r[5], tarjomeh: r[6]
+      }));
+      return { words: A2_WORDS, groups: A2_THEMES.map(t => ({ key: t.key, tag: `تم ${t.key}`, emoji: t.emoji, de: t.de, fa: t.fa, themes: t.themes })) };
+    }
+  },
+  b1: {
+    src: 'js/words-b1.js?v=27',
+    build() {
+      B1_WORDS = B1_ROWS.map((r, i) => ({
+        id: `b1-${String(i + 1).padStart(4, '0')}`, sec: 'b1', group: r[0], theme: r[1] || null,
+        meta: `${r[0]} ${(B1_THEMES.find(t => t.key === r[0]) || {}).de || ''}${r[1] ? ' · ' + r[1] : ''}`,
+        word: r[2], meaning: r[3], extraLabel: 'Plural', extra: r[4], syn: r[5] || '',
+        beispiel: r[6], tarjomeh: r[7]
+      }));
+      return { words: B1_WORDS, groups: B1_THEMES.map(t => ({ key: t.key, tag: `تم ${t.key}`, emoji: t.emoji, de: t.de, fa: t.fa, themes: t.themes })) };
+    }
+  },
+  b2: {
+    src: 'js/words-b2.js?v=27',
+    build() {
+      B2_LEKTIONEN.forEach(l => l.themes.forEach(t => { B2_THEME_TITLES[t.key] = t.title; }));
+      B2_WORDS = (() => {
+        const pos = {};
+        return B2_ROWS.map(r => {
+          const L = r[0];
+          pos[L] = (pos[L] || 0) + 1;
+          return {
+            id: `b2-L${L}-${String(pos[L]).padStart(3, '0')}`, sec: 'b2', group: String(L), theme: r[1],
+            meta: `Lektion ${L} · ${r[1]}`,
+            word: r[2], meaning: r[3], extraLabel: r[4], extra: r[5], syn: r[6],
+            beispiel: r[7], tarjomeh: r[8]
+          };
+        });
+      })();
+      return { words: B2_WORDS, groups: B2_LEKTIONEN.map(l => ({ key: String(l.n), tag: `Lektion ${l.n}`, emoji: l.emoji, de: l.de, fa: l.fa, themes: l.themes })) };
+    }
+  },
+};
+
+const vocabLoaded = new Set();
+const vocabPromises = {};
+function loadVocab(key) {
+  if (vocabLoaded.has(key)) return Promise.resolve();
+  if (vocabPromises[key]) return vocabPromises[key];
+  const loader = VOCAB_LOADERS[key];
+  if (!loader) return Promise.reject(new Error('Unknown vocabulary level'));
+  vocabPromises[key] = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = loader.src;
+    script.onload = () => {
+      try {
+        const loaded = loader.build();
+        SECTIONS[key].words = loaded.words;
+        SECTIONS[key].groups = loaded.groups;
+        loaded.words.forEach(w => WORD_INDEX.set(w.id, w));
+        vocabLoaded.add(key);
+        delete vocabPromises[key];
+        resolve();
+      } catch (e) {
+        delete vocabPromises[key];
+        script.remove();
+        reject(e);
+      }
     };
+    script.onerror = () => {
+      delete vocabPromises[key];
+      script.remove();
+      reject(new Error('Could not load ' + loader.src));
+    };
+    document.head.appendChild(script);
   });
-})();
+  return vocabPromises[key];
+}
 
-const A2_WORDS = A2_ROWS.map((r, i) => ({
-  id: `a2-${String(i + 1).padStart(4, '0')}`, sec: 'a2', group: r[0], theme: r[1],
-  meta: `${r[0]} ${(A2_THEMES.find(t => t.key === r[0]) || {}).de || ''} · ${r[1]}`,
-  word: r[2], meaning: r[3], extraLabel: 'Plural', extra: r[4], syn: '',
-  beispiel: r[5], tarjomeh: r[6]
-}));
-
-const B1_WORDS = B1_ROWS.map((r, i) => ({
-  id: `b1-${String(i + 1).padStart(4, '0')}`, sec: 'b1', group: r[0], theme: r[1] || null,
-  meta: `${r[0]} ${(B1_THEMES.find(t => t.key === r[0]) || {}).de || ''}${r[1] ? ' · ' + r[1] : ''}`,
-  word: r[2], meaning: r[3], extraLabel: 'Plural', extra: r[4], syn: r[5] || '',
-  beispiel: r[6], tarjomeh: r[7]
-}));
+let loadingTimer = null;
+let navigationToken = 0;
+function hideVocabLoading() {
+  clearTimeout(loadingTimer);
+  loadingTimer = null;
+  const el = document.getElementById('vocab-loading');
+  if (el) el.remove();
+}
+function showVocabNotice(message, retry) {
+  hideVocabLoading();
+  const el = document.createElement('div');
+  el.id = 'vocab-loading';
+  el.className = 'vocab-loading';
+  el.setAttribute('role', retry ? 'alert' : 'status');
+  const text = document.createElement('span');
+  text.textContent = message;
+  el.appendChild(text);
+  if (retry) {
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'btn btn-white';
+    again.textContent = 'تلاش دوباره';
+    again.onclick = () => { hideVocabLoading(); retry(); };
+    el.appendChild(again);
+  }
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'btn btn-white';
+  close.textContent = 'بستن';
+  close.onclick = () => { navigationToken++; hideVocabLoading(); };
+  el.appendChild(close);
+  document.body.appendChild(el);
+}
+function withVocab(key, action) {
+  if (!SECTIONS[key]) return;
+  if (vocabLoaded.has(key)) {
+    navigationToken++;
+    hideVocabLoading();
+    action();
+    return;
+  }
+  const token = ++navigationToken;
+  hideVocabLoading();
+  loadingTimer = setTimeout(() => {
+    if (token === navigationToken) showVocabNotice('در حال بارگذاری واژه‌های ' + SECTIONS[key].label + '…');
+  }, 150);
+  loadVocab(key).then(() => {
+    if (token !== navigationToken) return;
+    hideVocabLoading();
+    action();
+  }).catch(e => {
+    console.warn(e);
+    if (token !== navigationToken) return;
+    showVocabNotice('بارگذاری واژه‌ها انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.', () => withVocab(key, action));
+  });
+}
 
 const SECTIONS = {
   a1: {
@@ -54,36 +196,36 @@ const SECTIONS = {
     tagline: 'واژه‌های پایه از فهرست گوته (Goethe)، برای شروع یا مرور',
     source: 'بر پایه فهرست واژگان Goethe-Zertifikat A1: Start Deutsch 1',
     emoji: '🌱', words: A1_WORDS, groupNoun: 'تم',
-    groupsTitle: `${toPersianDigits(THEMES.length)} تم واژگان سطح A1`,
+    groupsTitle: `${toPersianDigits(15)} تم واژگان سطح A1`,
     searchPh: 'مثلاً: Bahnhof یا ایستگاه...',
-    groups: THEMES.map(t => ({ key: t.num, tag: `تم ${t.num}`, emoji: t.emoji, de: t.id, fa: t.fa, themes: null }))
+    groups: [],
   },
   a2: {
     key: 'a2', label: 'A2', title: 'فلش‌کارت واژگان A2',
     tagline: 'واژه‌های سطح A2 از فهرست گوته (Goethe)، موضوع‌به‌موضوع، برای ادامه‌ی A1',
     source: 'بر پایه فهرست واژگان Goethe-Zertifikat A2',
     emoji: '🌿', words: A2_WORDS, groupNoun: 'تم', subNoun: 'بخش',
-    groupsTitle: `${toPersianDigits(A2_THEMES.length)} تم واژگان سطح A2`,
+    groupsTitle: `${toPersianDigits(26)} تم واژگان سطح A2`,
     searchPh: 'مثلاً: Ausflug یا گردش...',
-    groups: A2_THEMES.map(t => ({ key: t.key, tag: `تم ${t.key}`, emoji: t.emoji, de: t.de, fa: t.fa, themes: t.themes }))
+    groups: [],
   },
   b1: {
     key: 'b1', label: 'B1', title: 'فلش‌کارت واژگان B1',
     tagline: 'واژه‌های سطح B1 از فهرست گوته (Goethe)، موضوع‌به‌موضوع، همراه با مترادف‌های معتبر سطح B1',
     source: 'بر پایه فهرست واژگان Goethe-Zertifikat B1',
     emoji: '🌊', words: B1_WORDS, groupNoun: 'تم', subNoun: 'بخش',
-    groupsTitle: `${toPersianDigits(B1_THEMES.length)} تم واژگان سطح B1`,
+    groupsTitle: `${toPersianDigits(28)} تم واژگان سطح B1`,
     searchPh: 'مثلاً: Erfahrung یا تجربه...',
-    groups: B1_THEMES.map(t => ({ key: t.key, tag: `تم ${t.key}`, emoji: t.emoji, de: t.de, fa: t.fa, themes: t.themes }))
+    groups: [],
   },
   b2: {
     key: 'b2', label: 'B2', title: 'فلش‌کارت واژگان B2',
     tagline: 'واژه‌های کتاب Sicher B2 به ترتیب خط‌به‌خط کتاب، با مثال‌های همان کتاب',
     source: 'بر پایه فهرست واژگان Sicher B2 — Lektion 1 تا 12',
     emoji: '📘', words: B2_WORDS, groupNoun: 'درس',
-    groupsTitle: `${toPersianDigits(B2_LEKTIONEN.length)} درس واژگان سطح B2 (Sicher B2)`,
+    groupsTitle: `${toPersianDigits(12)} درس واژگان سطح B2 (Sicher B2)`,
     searchPh: 'مثلاً: Herkunft یا خاستگاه...',
-    groups: B2_LEKTIONEN.map(l => ({ key: String(l.n), tag: `Lektion ${l.n}`, emoji: l.emoji, de: l.de, fa: l.fa, themes: l.themes }))
+    groups: [],
   }
 };
 const SECTION_KEYS = ['a1', 'a2', 'b1', 'b2'];
@@ -97,7 +239,6 @@ const LEVEL_META = {
 };
 let currentLevel = 'a1';
 const WORD_INDEX = new Map();
-[...A1_WORDS, ...A2_WORDS, ...B1_WORDS, ...B2_WORDS].forEach(w => WORD_INDEX.set(w.id, w));
 
 // Spaced repetition: a wrong answer puts the word back into today's review; each correct
 // review moves it to the next interval (1, 3, 7, 14 days). After the 14-day step it graduates.
@@ -403,16 +544,22 @@ function gradeWord(id, correct) {
 // ---------------- Stats ----------------
 function sectionStats(secKey, words) {
   const s = sec(secKey);
-  const list = words || SECTIONS[secKey].words;
   const today = getTodayStr();
   let mastered = 0, learning = 0, due = 0;
-  list.forEach(w => {
-    const c = s.cards[w.id];
+  const add = c => {
     if (!c) return;
     if (c.m) mastered++; else learning++;
     if (isDue(c, today)) due++;
-  });
-  const total = list.length;
+  };
+  let total;
+  if (!words && !vocabLoaded.has(secKey)) {
+    total = VOCAB_COUNTS[secKey];
+    Object.keys(s.cards).forEach(id => { if (isVocabId(secKey, id)) add(s.cards[id]); });
+  } else {
+    const list = words || SECTIONS[secKey].words;
+    total = list.length;
+    list.forEach(w => add(s.cards[w.id]));
+  }
   return { total, mastered, learning, fresh: total - mastered - learning, due };
 }
 function currentStreak(secKey) {
@@ -457,6 +604,8 @@ function weekCalendarHTML(secKey) {
 // ---------------- Views ----------------
 const VIEWS = ['picker', 'level-hub', 'home', 'group', 'review', 'grammar-home', 'grammar-chapter'];
 function showView(viewName) {
+  navigationToken++;
+  hideVocabLoading();
   currentView = viewName;
   VIEWS.forEach(v => { const el = document.getElementById(`view-${v}`); if (el) el.classList.toggle('hidden', v !== viewName); });
   const credit = document.getElementById('creator-card');
@@ -475,7 +624,7 @@ function updateHeader() {
     const b = document.getElementById(`seg-${k}`);
     if (b) { b.classList.toggle('active', activeLvl === k); b.setAttribute('aria-pressed', String(activeLvl === k)); }
   });
-  const due = SECTIONS[currentSection] ? getDueWords(currentSection).length : 0;
+  const due = SECTIONS[currentSection] ? sectionStats(currentSection).due : 0;
   setText('header-review-badge', toPersianDigits(due));
   const rb = document.getElementById('header-review-btn');
   if (rb) rb.classList.toggle('hidden', onPicker || onHub || onGrammar);
@@ -526,6 +675,8 @@ function renderPicker() {
 
 function openLevel(lvl) {
   if (!LEVEL_META[lvl]) return;
+  // Begin loading only the vocabulary for the level the user entered.
+  if (SECTIONS[lvl]) loadVocab(lvl).catch(() => {});
   currentLevel = lvl;
   if (store.lastSection !== lvl) { store.lastSection = lvl; saveProgress(); }
   renderLevelHub();
@@ -612,6 +763,9 @@ function renderLevelHub() {
 
 function openSection(key) {
   if (!SECTIONS[key]) return;
+  withVocab(key, () => enterSection(key));
+}
+function enterSection(key) {
   currentLevel = key;
   if (store.lastSection !== key) { store.lastSection = key; saveProgress(); }
   currentSection = key;
@@ -620,6 +774,10 @@ function openSection(key) {
 }
 
 function goHome() {
+  if (SECTIONS[currentSection] && !vocabLoaded.has(currentSection)) {
+    openSection(currentSection);
+    return;
+  }
   renderHome();
   showView('home');
 }
@@ -767,6 +925,11 @@ function refreshAfterAnswer() {
 }
 
 function openReviewMode() {
+  if (SECTIONS[currentSection] && !vocabLoaded.has(currentSection)) {
+    const key = currentSection;
+    withVocab(key, () => { currentSection = key; openReviewMode(); });
+    return;
+  }
   showView('review');
   const due = getDueWords(currentSection);
   setText('review-title', `🔁 مرور امروز — بخش ${S().label}`);
@@ -1104,6 +1267,8 @@ function nextQuizQuestion() {
 
 // ---------------- Entry points (used by js/firebase-app.js) ----------------
 function startApp(saved) {
+  navigationToken++;
+  hideVocabLoading();
   store = normalizeStore(saved) || { v: 2, lastSection: null, a1: emptySection(), a2: emptySection(), b1: emptySection(), b2: emptySection(), grammar_a1: emptyGrammarSection(), grammar_a2: emptyGrammarSection(), grammar_b1: emptyGrammarSection(), grammar_b2: emptyGrammarSection(), grammar_c1: emptyGrammarSection() };
   fcSession = { list: [], index: 0, flipped: false, knownCount: 0, unknownCount: 0, isReview: false };
   quizSession = { questions: [], index: 0, score: 0, answered: false, wrongIds: [] };

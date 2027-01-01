@@ -115,7 +115,7 @@ function clearExerciseDrafts(exId) {
 // ---------------- Lazy Data Loader ----------------
 async function loadGrammarLevel(lvl) {
   if (GRAMMAR_CACHE[lvl]) return GRAMMAR_CACHE[lvl];
-  const resp = await fetch(`data/grammar-${lvl}.json?v=26`);
+  const resp = await fetch(`data/grammar-${lvl}.json?v=27`);
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const data = await resp.json();
   GRAMMAR_CACHE[lvl] = data;

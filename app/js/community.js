@@ -145,7 +145,11 @@
     const home = document.getElementById('view-picker');
     if (home && !document.getElementById('community-home')) home.prepend(build('home'));
     const login = document.getElementById('login-screen');
-    if (login && !document.getElementById('community-login')) login.appendChild(build('login'));
+    if (login && !document.getElementById('community-login')) {
+      const card = build('login');
+      if (document.getElementById('inapp-notice')) login.prepend(card);
+      else login.appendChild(card);
+    }
   }
   mount();
 })();

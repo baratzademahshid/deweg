@@ -30,10 +30,11 @@
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=26">
+  <link rel="preload" href="/fonts/vazirmatn-arabic.woff2?v=27" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/vazirmatn-latin.woff2?v=27" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="modulepreload" href="firebase-config.js?v=27">
+  <link rel="stylesheet" href="css/style.css?v=27">
 </head>
 <body>
   <!-- LOGIN SCREEN (shown before the app) -->
@@ -314,15 +315,29 @@
   </main>
   </div>
 
-  <script src="js/words.js?v=26"></script>
-  <script src="js/words-a2.js?v=26"></script>
-  <script src="js/words-b1.js?v=26"></script>
-  <script src="js/words-b2.js?v=26"></script>
-  <script src="js/app.js?v=26"></script>
-  <script src="js/grammar.js?v=26"></script>
-  <script src="js/request-form.js?v=26"></script>
-  <script src="js/community.js?v=26"></script>
-  <script type="module" src="js/firebase-app.js?v=26"></script>
+  <script defer src="js/app.js?v=27"></script>
+  <script defer src="js/grammar.js?v=27"></script>
+  <script>
+    // Forms are not needed for the first screen: load them after the first paint.
+    (function () {
+      let started = false;
+      function loadForms() {
+        if (started) return;
+        started = true;
+        ['js/request-form.js?v=27', 'js/community.js?v=27'].forEach(function (src) {
+          const script = document.createElement('script');
+          script.src = src;
+          script.async = true;
+          document.body.appendChild(script);
+        });
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(loadForms, 0); }); });
+        setTimeout(loadForms, 1500);
+      });
+    })();
+  </script>
+  <script type="module" src="js/firebase-app.js?v=27"></script>
   <script>
     // Service worker: check for a new version on every open/resume and reload once when it takes over,
     // so phones and home-screen apps never keep running an old build.
