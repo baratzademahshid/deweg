@@ -2,7 +2,7 @@
 // No build step: Firebase modular SDK is loaded as ES modules from gstatic.
 // Dev flag: add ?local=1 to the URL to skip login and use localStorage only.
 
-import { firebaseConfig } from '../firebase-config.js?v=35';
+import { firebaseConfig } from '../firebase-config.js?v=36';
 
 const SDK_VERSION = '10.14.1';
 const SDK = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
